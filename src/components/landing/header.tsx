@@ -67,7 +67,7 @@ export function Header() {
 
         <div className="ml-auto flex shrink-0 items-center justify-self-end gap-2 xl:ml-0">
           <a
-            href="#pricing"
+            href="/app"
             className="press inline-flex h-10 items-center rounded-full bg-ink px-3.5 text-sm font-extrabold text-cream transition-colors hover:bg-[#2a2a30] sm:px-4"
           >
             Start Free
@@ -121,7 +121,7 @@ export function Header() {
                 </a>
               ))}
               <a
-                href="#pricing"
+                href="/app"
                 className="mt-2 flex h-12 items-center justify-center rounded-full bg-ink text-[15px] font-extrabold text-cream"
                 onClick={() => setOpen(false)}
               >

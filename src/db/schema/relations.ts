@@ -7,12 +7,19 @@
  */
 import { relations } from "drizzle-orm";
 
+import { conceptEvents } from "./concept-events";
 import { concepts } from "./concepts";
 import { courses } from "./courses";
 import { dhiMessages, dhiSessions } from "./dhi-sessions";
+import { documentPages } from "./document-pages";
 import { documents } from "./documents";
 import { flashcards } from "./flashcards";
+import { leagueRivals, videoGrants } from "./league";
+import { learnStates } from "./learn-states";
 import { mastery } from "./mastery";
+import { materials } from "./materials";
+import { placementAttempts } from "./placements";
+import { questions } from "./questions";
 import { studyPlans, studyTasks } from "./study-plans";
 import { users } from "./users";
 import { energyEvents, xpEvents } from "./xp-events";
@@ -26,6 +33,10 @@ export const usersRelations = relations(users, ({ many }) => ({
   mastery: many(mastery),
   xpEvents: many(xpEvents),
   energyEvents: many(energyEvents),
+  materials: many(materials),
+  conceptEvents: many(conceptEvents),
+  placements: many(placementAttempts),
+  videoGrants: many(videoGrants),
 }));
 
 export const coursesRelations = relations(courses, ({ one, many }) => ({
@@ -39,6 +50,7 @@ export const documentsRelations = relations(documents, ({ one, many }) => ({
   user: one(users, { fields: [documents.userId], references: [users.id] }),
   course: one(courses, { fields: [documents.courseId], references: [courses.id] }),
   concepts: many(concepts),
+  pages: many(documentPages),
   energyEvents: many(energyEvents),
 }));
 
@@ -55,6 +67,8 @@ export const conceptsRelations = relations(concepts, ({ one, many }) => ({
   sessions: many(dhiSessions),
   flashcards: many(flashcards),
   mastery: many(mastery),
+  questions: many(questions),
+  conceptEvents: many(conceptEvents),
 }));
 
 export const studyPlansRelations = relations(studyPlans, ({ one, many }) => ({
@@ -80,9 +94,48 @@ export const dhiMessagesRelations = relations(dhiMessages, ({ one }) => ({
   session: one(dhiSessions, { fields: [dhiMessages.sessionId], references: [dhiSessions.id] }),
 }));
 
+export const documentPagesRelations = relations(documentPages, ({ one }) => ({
+  document: one(documents, { fields: [documentPages.documentId], references: [documents.id] }),
+}));
+
+export const materialsRelations = relations(materials, ({ one, many }) => ({
+  user: one(users, { fields: [materials.userId], references: [users.id] }),
+  course: one(courses, { fields: [materials.courseId], references: [courses.id] }),
+  concept: one(concepts, { fields: [materials.conceptId], references: [concepts.id] }),
+  cards: many(flashcards),
+  questions: many(questions),
+}));
+
+export const questionsRelations = relations(questions, ({ one }) => ({
+  concept: one(concepts, { fields: [questions.conceptId], references: [concepts.id] }),
+  material: one(materials, { fields: [questions.materialId], references: [materials.id] }),
+}));
+
+export const conceptEventsRelations = relations(conceptEvents, ({ one }) => ({
+  user: one(users, { fields: [conceptEvents.userId], references: [users.id] }),
+  concept: one(concepts, { fields: [conceptEvents.conceptId], references: [concepts.id] }),
+  course: one(courses, { fields: [conceptEvents.courseId], references: [courses.id] }),
+}));
+
+export const learnStatesRelations = relations(learnStates, ({ one }) => ({
+  session: one(dhiSessions, { fields: [learnStates.sessionId], references: [dhiSessions.id] }),
+}));
+
+export const placementAttemptsRelations = relations(placementAttempts, ({ one }) => ({
+  user: one(users, { fields: [placementAttempts.userId], references: [users.id] }),
+  course: one(courses, { fields: [placementAttempts.courseId], references: [courses.id] }),
+}));
+
+export const videoGrantsRelations = relations(videoGrants, ({ one }) => ({
+  user: one(users, { fields: [videoGrants.userId], references: [users.id] }),
+}));
+
+export const leagueRivalsRelations = relations(leagueRivals, () => ({}));
+
 export const flashcardsRelations = relations(flashcards, ({ one }) => ({
   user: one(users, { fields: [flashcards.userId], references: [users.id] }),
   concept: one(concepts, { fields: [flashcards.conceptId], references: [concepts.id] }),
+  material: one(materials, { fields: [flashcards.materialId], references: [materials.id] }),
 }));
 
 export const masteryRelations = relations(mastery, ({ one }) => ({

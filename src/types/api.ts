@@ -17,7 +17,7 @@ export type ExamTrackId = "cbse" | "icse" | "neet" | "jee" | "upsc" | "universit
 export type PlanTierId = "free" | "pro" | "ultra";
 export type LanguageModeId = "english" | "hinglish";
 export type DocumentSourceId = "pdf" | "ncert" | "notes";
-export type ActivityId = "learn" | "flashcards" | "quiz";
+export type ActivityId = "learn" | "flashcards" | "quiz" | "practice_exam" | "exam_day";
 export type TaskStatusId = "planned" | "done" | "skipped";
 export type ReviewGradeId = "again" | "hard" | "good" | "easy";
 
@@ -46,8 +46,10 @@ export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 
 export type HealthDTO = {
   service: "dhirise";
-  database: "not_connected";
-  auth: "not_connected";
+  /** `json` is the zero-config file repository. `postgres` means DATABASE_URL is set. */
+  database: "json" | "postgres";
+  /** `demo` is the local Rajesh session. `better-auth` means email OTP can run. */
+  auth: "demo" | "better-auth";
 };
 
 export type CourseDTO = {

@@ -14,15 +14,15 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
   ]),
   {
-    files: ["src/components/**/*.{ts,tsx}"],
+    files: ["src/components/**/*.{ts,tsx}", "src/app/(marketing)/**/*.{ts,tsx}", "src/app/(workspace)/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
             {
-              group: ["@/db", "@/db/**", "@/server", "@/server/**"],
-              message: "UI components stay free of the database and server stubs. Call an API route later.",
+              group: ["@/db", "@/db/**", "@/server", "@/server/**", "@/storage", "@/storage/**"],
+              message: "The frontend talks to /api/v1. It does not import the database, storage adapters, or server services.",
             },
           ],
         },

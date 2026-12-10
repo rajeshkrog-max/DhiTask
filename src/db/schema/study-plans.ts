@@ -11,7 +11,7 @@ import { date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-or
 import { createdAtColumn, timestamps } from "./columns";
 import { concepts } from "./concepts";
 import { courses } from "./courses";
-import { activityEnum, planStatusEnum, taskStatusEnum } from "./enums";
+import { activityEnum, planGoalEnum, planStatusEnum, taskStatusEnum } from "./enums";
 import { users } from "./users";
 
 export const studyPlans = pgTable(
@@ -24,7 +24,10 @@ export const studyPlans = pgTable(
     courseId: uuid("course_id")
       .notNull()
       .references(() => courses.id, { onDelete: "cascade" }),
+    title: text("title").notNull().default("Study plan"),
+    goal: planGoalEnum("goal").notNull().default("final_exam"),
     examDate: date("exam_date").notNull(),
+    dailyMinutes: integer("daily_minutes").notNull().default(60),
     status: planStatusEnum("status").notNull().default("draft"),
     totalTasks: integer("total_tasks").notNull().default(0),
     completedTasks: integer("completed_tasks").notNull().default(0),

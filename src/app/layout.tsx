@@ -1,15 +1,11 @@
 /**
- * Root layout. Loads Fraunces and Nunito, sets the warm paper background,
- * and wraps every page with the shared header, footer, and motion config.
- * Pages render inside `<main>` so the skip link has one target.
+ * Root layout. Loads Fraunces and Nunito. The marketing route group adds the
+ * warm header and footer. The workspace route group paints the dark app shell.
+ * The skip link targets `#main`, which each group renders once.
  */
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Nunito } from "next/font/google";
 import type { ReactNode } from "react";
-
-import { Footer } from "@/components/landing/footer";
-import { Header } from "@/components/landing/header";
-import { MotionProvider } from "@/components/landing/motion-provider";
 
 import "./globals.css";
 
@@ -51,13 +47,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="skip-link">
           Skip to content
         </a>
-        <MotionProvider>
-          <Header />
-          <main id="main" className="flex-1">
-            {children}
-          </main>
-          <Footer />
-        </MotionProvider>
+        {children}
       </body>
     </html>
   );

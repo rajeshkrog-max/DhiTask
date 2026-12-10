@@ -1,7 +1,7 @@
 /**
  * Opening band. Marigold field, the promise, and the sample plan card.
  * The primary action opens Glycolysis on the card rather than a signup
- * form — accounts are not part of this milestone.
+ * form. Start Free in the header opens the full workspace.
  */
 "use client";
 
@@ -39,7 +39,11 @@ export function Hero() {
             </Button>
           </div>
           <p className="mt-4 text-sm font-bold text-ink/75">
-            The Biology plan on this page is live. No account, no API key.
+            The Biology plan on this page is live.{" "}
+            <a href="/app" className="underline decoration-ink/30 underline-offset-4 hover:decoration-ink">
+              Open the full workspace
+            </a>
+            .
           </p>
         </div>
         <div className="rise-in flex min-w-0 justify-center lg:justify-end" style={{ animationDelay: "120ms" }}>
