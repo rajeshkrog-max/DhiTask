@@ -312,7 +312,7 @@ export function LearnSession({ courseId, sessionId }: { courseId: string; sessio
             <h2 className="mt-4 text-[28px] font-black">Warmed up!</h2>
             <p className="mt-1 text-lg font-bold text-fg-2">{summary.correct} of {summary.total} correct</p>
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-sun-soft px-3.5 py-1.5 text-sm font-black text-amber-ink">+{summary.xp} XP</span>
-            <button type="button" className="press mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-sun text-base font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)]" onClick={() => void enterChat()}>
+            <button type="button" className="press mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-2xl sun-key text-base font-black text-fg" onClick={() => void enterChat()}>
               Learn it with Dhi <Icon name="arrow" className="size-5" />
             </button>
             <Link href={`/app/courses/${courseId}`} className="mt-3 block text-sm font-black text-fg-3 hover:text-fg">Back to course</Link>

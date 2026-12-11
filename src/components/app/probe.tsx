@@ -128,7 +128,7 @@ export function PlacementCheck({ courseId }: { courseId: string }) {
           ))}
         </ul>
         <div className="mt-8 flex flex-wrap gap-2">
-          <Link href={`/app/plans/new?course=${courseId}`} className="press inline-flex h-12 items-center rounded-2xl bg-sun px-6 text-sm font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)]">Build my study plan</Link>
+          <Link href={`/app/plans/new?course=${courseId}`} className="press inline-flex h-12 items-center rounded-2xl sun-key px-6 text-sm font-black text-fg">Build my study plan</Link>
           <Link href={`/app/courses/${courseId}`} className="press inline-flex h-12 items-center rounded-2xl bg-chip px-5 text-sm font-black">Back to course</Link>
         </div>
       </div>

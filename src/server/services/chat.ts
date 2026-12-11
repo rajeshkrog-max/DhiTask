@@ -23,6 +23,7 @@ import { kolkataDayBounds } from "@/lib/dates";
 import { composeSocraticReply, type TutorCitation } from "@/server/dhi/socratic";
 import { PRO_ANSWER_LIMITS, quotaRemaining } from "@/server/quota/energy";
 import { fail, type ServiceResult } from "@/server/http";
+import { profileForPrompt } from "@/server/services/profile";
 
 export type ChatMessageDTO = {
   id: string;
@@ -103,7 +104,9 @@ export async function sendChat(input: {
     pages,
     warmup: input.warmup ?? null,
   });
+  const student = profileForPrompt(await repo.getStudentProfile(input.userId));
   const modelText = await completeWithModel({
+    student,
     language: session.language,
     userText: text,
     pages,
@@ -169,6 +172,8 @@ function citationsFromReply(
 }
 
 async function completeWithModel(input: {
+  /** From the welcome chat: name, level, what is hard. Null before it. */
+  student: string | null;
   language: Language;
   userText: string;
   pages: { documentTitle: string; page: number; text: string }[];
@@ -206,6 +211,7 @@ async function completeWithModel(input: {
               input.language === "hinglish"
                 ? "Reply in Hinglish: Hindi sentence glue, English science terms."
                 : "Reply in clear English.",
+              input.student ? `About this student: ${input.student}` : "",
               `Known terms: ${input.fallbackTerms.join(", ")}`,
               input.warmup ? `Warm-up score: ${input.warmup.correct} of ${input.warmup.total}.` : "",
               source,

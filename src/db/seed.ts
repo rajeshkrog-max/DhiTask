@@ -91,6 +91,7 @@ function emptyStore(): StoreData {
     xpEvents: [],
     energyEvents: [],
     questionReports: [],
+    studentProfiles: [],
     plans: [],
     tasks: [],
     materials: [],

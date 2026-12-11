@@ -1,6 +1,6 @@
 # Frontend
 
-The marketing site and the workspace do not share a layout. Root `src/app/layout.tsx` loads Fraunces and Nunito and the skip link. `(marketing)` adds the warm header and footer. `(workspace)` paints `.workspace` (dark, `#121212`).
+The marketing site and the workspace do not share a layout. Root `src/app/layout.tsx` loads Fraunces (marketing headings) and Plus Jakarta Sans (everything else) and the skip link. `(marketing)` adds the warm header and footer. `(workspace)` paints `.workspace`: soft UI (neumorphism) on cool grey, see [decisions/0006](decisions/0006-soft-ui.md). New students go through the welcome chat first ([decisions/0005](decisions/0005-welcome-and-student-profile.md)).
 
 ## Routes
 
@@ -8,7 +8,9 @@ The marketing site and the workspace do not share a layout. Root `src/app/layout
 | --- | --- |
 | `/` | Landing. Sample plan stays on the page. Start Free goes to `/app`. |
 | `/login` | Continue as the demo student, or email OTP when Better Auth is on. |
-| `/app` | Home. Course cards, level, XP, streak. |
+| `/app/welcome` | Welcome chat: Dhi asks name, class, hard subjects, struggles, day, exam feelings, study time, language. Shown until finished. |
+| `/app` | Home. Greeting, soft upload panel, four doors (plan, 2-min explainer — soon, notes, ask Dhi), weakest topic, courses. |
+| `/app/profile` | Student ID, today's usage, progress, what Dhi knows (editable), settings, sign out. |
 | `/app/courses` | Course list. |
 | `/app/courses/[courseId]` | Course map. |
 | `/app/courses/[courseId]/probe` | Placement check. Sidebar hidden. |

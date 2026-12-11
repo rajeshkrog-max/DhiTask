@@ -104,7 +104,17 @@ cost more (vision). A 150-page book can take 1–2 minutes to build.
 
 ---
 
-## 2. Mistake tagging (live now)
+## 2. Knowing the student (live now)
+
+The welcome chat (`/app/welcome`) stores who the student is in
+`student_profiles`. `profileForPrompt()` in `src/server/services/profile.ts`
+turns it into two or three lines added to every Dhi chat prompt: what to call
+them, class/board/goal, hard subjects, what they struggle with and how to
+adapt, a busy day (shorter steps), exam nerves (calm, encouraging, never
+mention it unless they do). School name and email never go to the model.
+See [decisions/0005](decisions/0005-welcome-and-student-profile.md).
+
+## 2b. Mistake tagging (live now)
 
 Every AI-built question stores `choice_notes`: for each wrong choice, the
 misunderstanding it reveals. When a student answers wrong, the warm-up, level

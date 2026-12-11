@@ -16,6 +16,7 @@ import type {
   DocumentRecord,
   EnergyEventRecord,
   QuestionReportRecord,
+  StudentProfileRecord,
   LearnStateRecord,
   MasteryRecord,
   MaterialRecord,
@@ -75,6 +76,11 @@ export interface DhiriseRepository {
 
   listEnergy(userId: string, usedOn: string): Promise<EnergyEventRecord[]>;
   insertEnergy(event: EnergyEventRecord): Promise<InsertResult>;
+  getStudentProfile(userId: string): Promise<StudentProfileRecord | null>;
+  /** Insert or replace the student's profile (one row per user). */
+  upsertStudentProfile(profile: StudentProfileRecord): Promise<void>;
+  /** True when another student already holds this public code. */
+  studentCodeTaken(code: string): Promise<boolean>;
   /** One report per student per question; a second report is a duplicate. */
   insertQuestionReport(report: QuestionReportRecord): Promise<InsertResult>;
   listReportedQuestionIds(userId: string): Promise<string[]>;

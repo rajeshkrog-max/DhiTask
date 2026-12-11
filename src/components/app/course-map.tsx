@@ -142,7 +142,7 @@ export function CourseMap({ courseId }: { courseId: string }) {
                 </p>
               ) : null}
               {weakest ? (
-                <button type="button" className="press mt-4 inline-flex items-center gap-2 rounded-2xl bg-sun px-6 py-3.5 text-[15px] font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] transition-transform hover:-translate-y-0.5" onClick={() => void practice(weakest.id)}>
+                <button type="button" className="press mt-4 inline-flex items-center gap-2 rounded-2xl sun-key px-6 py-3.5 text-[15px] font-black text-fg transition-transform hover:-translate-y-0.5" onClick={() => void practice(weakest.id)}>
                   <Icon name="play" className="size-4" /> {fresh ? "Start first topic" : "Fix weakest topic"}
                 </button>
               ) : null}
@@ -333,7 +333,7 @@ function MaterialModal({
           Pro model
           <input type="checkbox" checked={proModel} onChange={(event) => setProModel(event.target.checked)} />
         </label>
-        <button type="button" disabled={busy} className="press mt-6 h-12 w-full rounded-2xl bg-sun text-[15px] font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] disabled:opacity-60" onClick={() => onCreate({ difficulty, count, note, proModel })}>
+        <button type="button" disabled={busy} className="press mt-6 h-12 w-full rounded-2xl sun-key text-[15px] font-black text-fg disabled:opacity-60" onClick={() => onCreate({ difficulty, count, note, proModel })}>
           {busy ? "Creating…" : "Create · uses 1 energy"}
         </button>
       </form>

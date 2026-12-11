@@ -12,9 +12,9 @@ import { useEffect, useState } from "react";
 
 import { announce, api, refreshShell } from "@/components/app/api";
 import { DhiMark, Icon, SolidRing } from "@/components/app/marks";
-import { levelFromXp } from "@/lib/level";
 import { useSource } from "@/components/app/source";
 import { ReportQuestion } from "@/components/app/report";
+import { UploadPanel } from "@/components/app/upload-panel";
 
 type Me = {
   user: { name: string; tier: string };
@@ -28,170 +28,6 @@ type Me = {
 
 type Course = { id: string; title: string; examTrack: string; subject: string; classLevel?: string | null; examDate?: string; examLabel: string; solid: number; topicCount: number };
 
-type Mission = { courseId: string; courseTitle: string; examLabel: string; daysToExam: number; topic: { id: string; title: string; solid: number } | null };
-
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
-}
-
-export function HomeScreen() {
-  const router = useRouter();
-  const [me, setMe] = useState<Me | null>(null);
-  const [courses, setCourses] = useState<Course[] | null>(null);
-  const [mission, setMission] = useState<Mission | null>(null);
-  const [draft, setDraft] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    void api<Me>("/api/v1/me").then(setMe).catch(() => undefined);
-    void api<Course[]>("/api/v1/courses")
-      .then(async (rows) => {
-        setCourses(rows);
-        const soonest = [...rows].sort((a, b) => (a.examDate ?? "9999").localeCompare(b.examDate ?? "9999"))[0];
-        if (!soonest) return;
-        const map = await api<{ course: { daysToExam: number }; weakest: Mission["topic"] }>(`/api/v1/courses/${soonest.id}/map`);
-        setMission({ courseId: soonest.id, courseTitle: soonest.title, examLabel: soonest.examLabel, daysToExam: map.course.daysToExam, topic: map.weakest });
-      })
-      .catch(() => setCourses([]));
-  }, []);
-
-  async function open(stage: "cards" | "chat", prompt?: string) {
-    if (!mission?.topic || busy) return;
-    setBusy(true);
-    try {
-      const opened = await api<{ sessionId: string }>("/api/v1/dhi/sessions", { method: "POST", body: JSON.stringify({ conceptId: mission.topic.id, stage }) });
-      router.push(`/app/courses/${mission.courseId}/session/${opened.sessionId}${prompt ? `?q=${encodeURIComponent(prompt)}` : ""}`);
-    } catch {
-      setBusy(false);
-    }
-  }
-
-  const level = levelFromXp(me?.xp ?? 0);
-  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
-
-  return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 pb-10 pt-2 sm:px-8">
-      <header className="rise-in">
-        <p className="text-[15px] font-bold text-fg-3">{today}</p>
-        <h1 className="mt-1 text-[30px] font-black tracking-tight sm:text-[34px]">
-          {greeting()}, {me?.user.name ?? "there"}
-        </h1>
-      </header>
-
-      {courses && courses.length === 0 ? (
-        <section className="rise-in flex flex-col items-start gap-4 rounded-[28px] bg-sun p-7 sm:p-9">
-          <span className="rounded-full bg-fg px-3 py-1.5 text-xs font-black tracking-wide text-sun">STEP 1</span>
-          <h2 className="max-w-xl text-[28px] font-black leading-tight">Upload your first chapter and Dhi builds your course.</h2>
-          <p className="max-w-lg text-base text-[#3a3320]">Any text PDF works: NCERT, school notes or coaching material.</p>
-          <Link href="/app/upload" className="press mt-1 inline-flex items-center gap-2 rounded-2xl bg-fg px-7 py-4 text-base font-black text-white shadow-[0_4px_0_#000]">
-            <Icon name="upload" className="size-5" /> Upload a PDF
-          </Link>
-        </section>
-      ) : (
-        <section aria-label="Today's mission" className="rise-in relative overflow-hidden rounded-[28px] bg-sun p-7 sm:p-9">
-          <div className="relative z-10 max-w-xl">
-            <span className="inline-block rounded-full bg-fg px-3 py-1.5 text-xs font-black tracking-wide text-sun">TODAY&apos;S MISSION</span>
-            <h2 className="mt-4 text-[26px] font-black leading-tight sm:text-[30px]">
-              {mission?.topic ? mission.topic.title : mission ? "Revise and keep it fresh" : "Loading your mission…"}
-            </h2>
-            <p className="mt-2 text-base leading-relaxed text-[#3a3320]">
-              {mission?.topic
-                ? `${mission.topic.solid === 0 ? "Not started yet" : `${mission.topic.solid}% solid`} · your weakest topic before the exam. Warm up, then learn it with Dhi.`
-                : "Pick a topic from your course to keep your streak going."}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                disabled={!mission?.topic || busy}
-                className="press inline-flex items-center gap-2.5 rounded-2xl bg-fg px-7 py-4 text-base font-black text-white shadow-[0_4px_0_#000] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
-                onClick={() => void open("cards")}
-              >
-                <Icon name="play" className="size-4" /> {busy ? "Opening…" : "Start mission"}
-              </button>
-              {mission ? <span className="text-sm font-extrabold text-[#3a3320]">{mission.courseTitle}</span> : null}
-            </div>
-          </div>
-          <DhiMark className="absolute -bottom-6 -right-6 hidden size-56 rotate-[-8deg] opacity-95 sm:block" />
-        </section>
-      )}
-
-      <section aria-label="Progress" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-        <div className="rise-in rounded-3xl border border-hairline bg-surface p-5" style={{ animationDelay: "60ms" }}>
-          <p className="flex items-center gap-2 text-sm font-extrabold text-fg-3"><Icon name="flame" className="size-4 text-[#ff7a1a]" /> Streak</p>
-          <p className="mt-2 text-[34px] font-black leading-none">{me?.streak ?? 0}<span className="ml-1.5 text-base font-extrabold text-fg-3">day{me?.streak === 1 ? "" : "s"}</span></p>
-          <p className="mt-2 text-sm text-fg-2">Study today to keep it going.</p>
-        </div>
-        <div className="rise-in rounded-3xl border border-hairline bg-surface p-5" style={{ animationDelay: "120ms" }}>
-          <p className="text-sm font-extrabold text-fg-3">Next exam</p>
-          <p className="mt-2 text-[34px] font-black leading-none">{mission ? mission.daysToExam : "–"}<span className="ml-1.5 text-base font-extrabold text-fg-3">days left</span></p>
-          <p className="mt-2 truncate text-sm text-fg-2">{mission?.courseTitle ?? "Add a course to set an exam date"}</p>
-        </div>
-        <div className="rise-in col-span-2 flex items-center gap-4 rounded-3xl border border-hairline bg-surface p-5 sm:col-span-1" style={{ animationDelay: "180ms" }}>
-          <SolidRing value={Math.round((level.intoLevel / level.need) * 100)} size={64} />
-          <div className="min-w-0">
-            <p className="text-sm font-extrabold text-fg-3">Level {me?.level ?? level.level}</p>
-            <p className="mt-0.5 text-[17px] font-black">{me?.xp ?? 0} XP</p>
-            <p className="text-sm text-fg-2">{level.need - level.intoLevel} XP to level {level.level + 1}</p>
-          </div>
-        </div>
-      </section>
-
-      <section aria-labelledby="courses-title" className="space-y-3">
-        <div className="flex items-baseline justify-between">
-          <h2 id="courses-title" className="text-xl font-black">Your courses</h2>
-          <Link href="/app/courses" className="text-sm font-black text-indigo">See all</Link>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {(courses ?? []).map((course) => (
-            <Link key={course.id} href={`/app/courses/${course.id}`} className="group rounded-3xl border border-hairline bg-surface p-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(30,31,51,0.08)]">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-mint-soft px-2.5 py-1 text-xs font-black uppercase tracking-wide text-mint-ink">{course.examTrack}</span>
-                <span className="text-sm font-bold text-fg-3">{course.topicCount} topics</span>
-              </div>
-              <h3 className="mt-3 text-lg font-black group-hover:text-indigo">{course.title}</h3>
-              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-chip">
-                <div className="bar-fill h-full rounded-full bg-mint" style={{ width: `${course.solid}%` }} />
-              </div>
-              <p className="mt-2 text-sm text-fg-2"><b>{course.solid}% solid</b> · {course.examLabel}</p>
-            </Link>
-          ))}
-          <Link href="/app/upload" className="flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-hairline-strong p-5 text-center transition-colors hover:border-indigo hover:bg-indigo-soft">
-            <span className="grid size-12 place-items-center rounded-2xl bg-indigo-soft text-indigo"><Icon name="plus" /></span>
-            <span className="text-base font-black">Add a chapter or notes</span>
-            <span className="text-sm text-fg-2">Upload a PDF. Dhi builds the course.</span>
-          </Link>
-        </div>
-      </section>
-
-      {mission?.topic ? (
-        <form
-          className="flex items-center gap-3 rounded-3xl border border-hairline bg-surface p-2.5 pl-5 shadow-[0_8px_24px_rgba(30,31,51,0.06)]"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const text = draft.trim();
-            if (text) void open("chat", text);
-          }}
-        >
-          <DhiMark className="size-8 shrink-0" />
-          <label htmlFor="home-ask" className="sr-only">Ask Dhi</label>
-          <input
-            id="home-ask"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Ask Dhi anything from your notes…"
-            className="min-w-0 flex-1 bg-transparent py-3 text-[15px] font-semibold outline-none placeholder:text-fg-3"
-          />
-          <button type="submit" aria-label="Ask Dhi" disabled={!draft.trim() || busy} className="press grid size-12 place-items-center rounded-2xl bg-sun text-fg transition-opacity disabled:opacity-40">
-            <Icon name="arrow" />
-          </button>
-        </form>
-      ) : null}
-    </div>
-  );
-}
 
 export function CourseList() {
   const [courses, setCourses] = useState<Course[] | null>(null);
@@ -428,75 +264,12 @@ export function Leaderboard() {
   );
 }
 
-const TRACKS = ["neet", "jee", "cbse", "icse", "upsc", "university"] as const;
-
-function defaultExamDate() {
-  const date = new Date();
-  date.setDate(date.getDate() + 30);
-  return date.toISOString().slice(0, 10);
-}
-
 export function UploadScreen() {
-  const router = useRouter();
-  const [track, setTrack] = useState<(typeof TRACKS)[number]>("neet");
-  const [examDate, setExamDate] = useState(defaultExamDate);
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (!file) {
-      setError("Choose a PDF.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    const body = new FormData();
-    body.set("file", file);
-    body.set("examTrack", track);
-    body.set("examDate", examDate);
-    try {
-      const created = await api<{ courseId: string; conceptCount: number; ocrPages: number }>("/api/v1/documents/upload", { method: "POST", body });
-      announce(created.ocrPages > 0 ? `Read ${created.ocrPages} handwritten or scanned pages · ${created.conceptCount} topics` : `Course ready · ${created.conceptCount} topics`);
-      router.push(`/app/courses/${created.courseId}`);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Upload failed");
-      setBusy(false);
-    }
-  }
-
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-10 pt-2 sm:px-8">
-      <h1 className="text-[30px] font-black tracking-tight">New course from a PDF</h1>
-      <p className="mt-1.5 text-[15px] text-fg-2">Dhi reads every page, even handwriting, finds the topics and writes exam-style questions. Uploading is free.</p>
-      <form className="mt-6 space-y-5" onSubmit={(event) => void submit(event)}>
-        <label className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-[28px] border-2 border-dashed px-6 text-center transition-colors ${file ? "border-mint bg-mint-soft" : "border-hairline-strong bg-surface hover:border-indigo hover:bg-indigo-soft"}`}>
-          <span className={`grid size-14 place-items-center rounded-2xl ${file ? "bg-mint text-white" : "bg-indigo-soft text-indigo"}`}>
-            <Icon name={file ? "tick" : "upload"} className="size-6" />
-          </span>
-          <span className="text-[17px] font-black">{file ? file.name : "Choose a PDF"}</span>
-          <span className="text-sm font-bold text-fg-3">{file ? "Tap to change" : "Typed or handwritten notes, NCERT chapters, coaching modules · up to 12 MB"}</span>
-          <input className="sr-only" type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
-        </label>
-        <fieldset>
-          <legend className="text-sm font-black">Which exam?</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {TRACKS.map((item) => (
-              <button key={item} type="button" aria-pressed={track === item} className={`rounded-2xl px-4 py-2.5 text-sm font-black uppercase transition-colors ${track === item ? "bg-fg text-white" : "bg-surface text-fg-2 ring-1 ring-hairline hover:ring-hairline-strong"}`} onClick={() => setTrack(item)}>
-                {item}
-              </button>
-            ))}
-          </div>
-        </fieldset>
-        <label className="block text-sm font-black">Exam date
-          <input className="mt-2 w-full rounded-2xl border border-hairline bg-surface px-4 py-3 text-[15px] font-bold outline-none focus:border-indigo" type="date" value={examDate} onChange={(event) => setExamDate(event.target.value)} required />
-        </label>
-        {error ? <p className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-bold text-danger">{error}</p> : null}
-        <button type="submit" disabled={busy || !file} className="press h-14 w-full rounded-2xl bg-sun text-base font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] disabled:opacity-50">
-          {busy ? "Dhi is reading your PDF… big or handwritten files take up to 2 minutes" : "Create my course"}
-        </button>
-      </form>
+    <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-2 sm:px-8">
+      <h1 className="text-[30px] font-extrabold tracking-tight">New course from your notes</h1>
+      <p className="mb-6 mt-1.5 text-[15px] text-fg-2">Dhi reads every page, even handwriting, finds the topics and writes exam-style questions. Uploading is free.</p>
+      <UploadPanel />
     </div>
   );
 }
@@ -549,7 +322,7 @@ export function LoginScreen() {
         >
           <input className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-[15px] font-bold outline-none focus:border-indigo" type="email" required placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
           {sent ? <input className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-[15px] font-bold tracking-[0.3em] outline-none focus:border-indigo" inputMode="numeric" placeholder="Code" value={otp} onChange={(event) => setOtp(event.target.value)} /> : null}
-          <button type="submit" className="press h-13 w-full rounded-2xl bg-sun py-4 text-[15px] font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)]">{sent ? "Verify" : "Email me a code"}</button>
+          <button type="submit" className="press h-13 w-full rounded-2xl sun-key py-4 text-[15px] font-black text-fg">{sent ? "Verify" : "Email me a code"}</button>
           {message ? <p className="text-xs text-fg-3">{message}</p> : null}
         </form>
       ) : (

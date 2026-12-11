@@ -1,6 +1,6 @@
 # 0001 — Bright, focused student UI
 
-- **Status:** accepted
+- **Status:** accepted; palette and font refined by [0006](0006-soft-ui.md)
 - **Date:** 2026-12-11
 
 ## Context

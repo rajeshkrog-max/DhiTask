@@ -20,31 +20,33 @@
   --color-forest: #1d4937;
   --color-forest-mid: #2c6a50;
   --color-forest-soft: #e6f2eb;
-  /* Workspace (student app) palette: bright, friendly, calm. */
-  --color-canvas: #f6f7fb;
-  --color-surface: #ffffff;
-  --color-hairline: #ecedf3;
-  --color-hairline-strong: #d9dbe5;
-  --color-chip: #f1f2f6;
-  --color-fg: #1e1f33;
-  --color-fg-2: #44485f;
-  --color-fg-3: #5a5e73;
-  --color-sun: #ffc23d;
-  --color-sun-deep: #d69a12;
-  --color-sun-soft: #fff4d6;
+  /* Workspace (student app): soft UI (neumorphism). Surfaces are the same
+     cool grey as the canvas and are lifted by a light and a dark shadow
+     (see .neu below and docs/decisions/0006-soft-ui.md). */
+  --color-canvas: #e9edf3;
+  --color-surface: #eef1f6;
+  --color-hairline: #dde2ea;
+  --color-hairline-strong: #c9d0db;
+  --color-chip: #e2e7ee;
+  --color-fg: #262a3d;
+  --color-fg-2: #454b63;
+  --color-fg-3: #5c6279;
+  --color-sun: #ffbf3c;
+  --color-sun-deep: #e09a12;
+  --color-sun-soft: #fbedc9;
   --color-amber-ink: #7a5300;
   --color-indigo: #4b4fd8;
   --color-indigo-deep: #3a3db8;
-  --color-indigo-soft: #eef0ff;
+  --color-indigo-soft: #e3e5fb;
   --color-mint: #1f9d5b;
   --color-mint-ink: #146c3f;
-  --color-mint-soft: #e6f7ee;
+  --color-mint-soft: #dcf1e5;
   --color-clay: #c2410c;
   --color-clay-ink: #9a3412;
-  --color-clay-soft: #ffe9da;
+  --color-clay-soft: #fbe3d4;
   --color-danger: #b42318;
-  --color-danger-soft: #fdecec;
-  --font-sans: var(--font-nunito), "Nunito", ui-sans-serif, system-ui, sans-serif;
+  --color-danger-soft: #fbe5e5;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
 }
 
@@ -146,6 +148,97 @@ body {
   outline-color: var(--color-indigo);
 }
 
+/* Text fields focus with a soft amber ring instead of a box outline. */
+.workspace input:focus-visible,
+.workspace textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--neu-inset-sm), 0 0 0 2px var(--color-sun);
+}
+
+.workspace .bg-transparent:focus-visible {
+  box-shadow: none;
+}
+
+/* Soft UI. Light from the top left: a white highlight and a blue-grey shade. */
+.workspace {
+  --neu-light: rgba(255, 255, 255, 0.92);
+  --neu-dark: rgba(156, 168, 190, 0.5);
+  --neu-raise: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
+  --neu-raise-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+  --neu-inset: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
+  --neu-inset-sm: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
+  letter-spacing: -0.005em;
+}
+
+.neu {
+  background: var(--color-surface);
+  box-shadow: var(--neu-raise);
+}
+
+.neu-sm {
+  background: var(--color-surface);
+  box-shadow: var(--neu-raise-sm);
+}
+
+.neu-in {
+  background: var(--color-canvas);
+  box-shadow: var(--neu-inset);
+}
+
+.neu-in-sm {
+  background: var(--color-canvas);
+  box-shadow: var(--neu-inset-sm);
+}
+
+/* A soft key: raised at rest, pressed in when active or selected. */
+.neu-key {
+  background: var(--color-surface);
+  box-shadow: var(--neu-raise-sm);
+  transition: box-shadow 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+
+.neu-key:hover {
+  transform: translateY(-1px);
+}
+
+.neu-key:active,
+.neu-key[aria-pressed="true"],
+.neu-key[aria-current="page"] {
+  box-shadow: var(--neu-inset-sm);
+  transform: none;
+}
+
+/* The one warm action on a screen. */
+.sun-key {
+  background: linear-gradient(145deg, #ffcd57, #f5a91f);
+  color: #2a2110;
+  box-shadow: 5px 5px 12px rgba(214, 150, 30, 0.35), -5px -5px 12px var(--neu-light);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sun-key:hover {
+  transform: translateY(-1px);
+}
+
+.sun-key:active {
+  box-shadow: inset 3px 3px 8px rgba(176, 116, 8, 0.45), inset -3px -3px 8px rgba(255, 226, 150, 0.7);
+  transform: none;
+}
+
+/* Older screens still use bg-surface cards with a hairline border: lift them too. */
+.workspace .bg-surface {
+  box-shadow: var(--neu-raise-sm);
+}
+
+.workspace .bg-surface.border,
+.workspace .bg-surface.border-hairline {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.workspace .soft-flat {
+  box-shadow: none;
+}
+
 /* Dhi chat motion: messages glide in, typing dots, live caret. */
 @keyframes msg-in {
   from {
@@ -213,7 +306,9 @@ body {
     animation: none;
   }
 
-  .press:active {
+  .press:active,
+  .neu-key:hover,
+  .sun-key:hover {
     transform: none;
   }
 }

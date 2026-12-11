@@ -14,7 +14,10 @@ Codes: `unauthorized` 401, `not_found` 404, `invalid_input` 400, `energy_exceede
 | Method | Path | Body | Data |
 | --- | --- | --- | --- |
 | GET | `/api/v1/health` | — | `{ service, database: "json"\|"postgres", auth: "demo"\|"better-auth" }` |
-| GET | `/api/v1/me` | — | user, energy, proAnswers, xp, level, streak |
+| GET | `/api/v1/me` | — | user (incl. `callName`, `studentCode`), `onboarded`, energy, proAnswers, xp, level, streak |
+| GET | `/api/v1/me/profile` | — | the welcome-chat profile or `null` |
+| PUT | `/api/v1/me/profile` | profile fields (see `src/lib/student-options.ts`), `language?`, `finished?` | the saved profile with `studentCode` (`finished: true` ends the welcome chat; `false` reopens it) |
+| GET | `/api/v1/me/usage` | — | today's energy and smart answers, xp, level, streak, courses, questionsAnswered, correctRate, 7-day `week` |
 | GET | `/api/v1/courses` | — | course cards (`solid`, `topicCount`, `examLabel`) |
 | GET | `/api/v1/courses/:id/map` | — | hero topic, topics, materials, plan summary |
 | POST | `/api/v1/documents/upload` | multipart `file`, `examTrack`, `examDate`, optional `title` | `{ courseId, documentId, conceptCount, pageCount, builtWith: "ai"\|"rules", ocrPages }` |

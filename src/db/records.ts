@@ -282,6 +282,28 @@ export type QuestionReportRecord = {
   createdAt: string;
 };
 
+/** What Dhi learned in the welcome chat (docs/decisions/0005-welcome-and-student-profile.md). */
+export type StudentProfileRecord = {
+  userId: string;
+  studentCode: string;
+  fullName: string;
+  callName: string;
+  grade: string | null;
+  board: string | null;
+  targetExams: string[];
+  school: string | null;
+  hardSubjects: string[];
+  struggles: string[];
+  schoolUntil: string | null;
+  extraClasses: string | null;
+  homeworkLoad: string | null;
+  examFeeling: string | null;
+  dailyMinutes: number;
+  onboardedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type StoreData = {
   users: UserRecord[];
   courses: CourseRecord[];
@@ -305,4 +327,5 @@ export type StoreData = {
   videoGrants: VideoGrantRecord[];
   /** Optional so data files written before reports existed still load. */
   questionReports?: QuestionReportRecord[];
+  studentProfiles?: StudentProfileRecord[];
 };

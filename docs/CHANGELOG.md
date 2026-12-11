@@ -7,6 +7,37 @@ Format: **date — title** (commit), then *Why*, *What changed*, *How to verify*
 
 ---
 
+## 2026-12-11 — Welcome chat, profile page, soft UI
+
+**Why.** New students landed on a busy dashboard, Dhi knew nothing about
+them, and there was no profile, usage view, student ID or sign out. The look
+felt generic. The first minute should feel like meeting Dhi.
+
+**What changed.**
+- Welcome chat `/app/welcome` (decision [0005](decisions/0005-welcome-and-student-profile.md)):
+  14 short questions with varied wording, chips, reactions, then the student
+  ID and a personal "how I'll help". Shown until finished.
+- `student_profiles` table / JSON `studentProfiles`, public ID `DR-XXXXXX`,
+  `GET/PUT /api/v1/me/profile`, `GET /api/v1/me/usage`, `me.onboarded`.
+- Dhi's chat prompt now includes the student profile (`profileForPrompt`).
+- `/app/profile`: ID, today's usage, progress and 7-day XP, editable
+  "What Dhi knows about you", language, study time, redo welcome, sign out.
+- New home: greeting by name, soft upload panel (drag and drop, exam
+  pre-picked from the profile), four doors (plan, 2-min explainer — marked
+  Soon, notes, ask Dhi), weakest topic, courses. Shared `UploadPanel` also
+  powers `/app/upload`.
+- Soft UI (decision [0006](decisions/0006-soft-ui.md)): neumorphic tokens and
+  `.neu*` / `.sun-key` utilities; Plus Jakarta Sans replaces Nunito; shell
+  `overflow-x-clip` fixes sticky header.
+
+**How to verify.** `pnpm test` (new `tests/student-profile.test.ts`). Delete
+`data/dhirise.json` or use Profile → "Redo the welcome chat", open `/app`:
+you land in the welcome chat; finish it, see your ID, home greets you by the
+name you chose, `/app/profile` shows your answers. On Postgres run
+`pnpm exec drizzle-kit push` once.
+
+---
+
 ## 2026-12-11 — Roadmap against the original blueprint
 
 **Why.** The first draft of DHIRISE was planned from a reverse-engineering

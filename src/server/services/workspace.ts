@@ -124,10 +124,11 @@ export async function getMe(): Promise<ServiceResult<MeDTO>> {
 async function profile(user: UserRecord): Promise<MeDTO> {
   const repo = await getRepository();
   const bounds = kolkataDayBounds();
-  const [xpEvents, energy, proCount] = await Promise.all([
+  const [xpEvents, energy, proCount, student] = await Promise.all([
     repo.listXp(user.id),
     repo.listEnergy(user.id, bounds.usedOn),
     repo.countProMessages(user.id, bounds.from, bounds.to),
+    repo.getStudentProfile(user.id),
   ]);
   const totalXp = xpEvents.reduce((sum, event) => sum + event.amount, 0);
   const days = [...new Set(xpEvents.filter((event) => event.amount > 0).map((event) => kolkataDateFromInstant(event.createdAt)))];
@@ -140,7 +141,10 @@ async function profile(user: UserRecord): Promise<MeDTO> {
       email: user.email,
       tier: user.tier,
       language: user.languageMode,
+      callName: student?.callName ?? null,
+      studentCode: student?.studentCode ?? null,
     },
+    onboarded: Boolean(student?.onboardedAt),
     energy: { remaining: quotaRemaining(energyLimit, energy.length), limit: energyLimit, used: energy.length },
     proAnswers: { remaining: quotaRemaining(proLimit, proCount), limit: proLimit, used: proCount },
     xp: totalXp,
@@ -246,7 +250,18 @@ export async function listCourseCards(userId: string): Promise<ServiceResult<Cou
 }
 
 export type MeDTO = {
-  user: { id: string; name: string; email: string; tier: UserRecord["tier"]; language: UserRecord["languageMode"] };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    tier: UserRecord["tier"];
+    language: UserRecord["languageMode"];
+    /** What Dhi calls the student (welcome chat); null before it. */
+    callName: string | null;
+    studentCode: string | null;
+  };
+  /** False until the welcome chat is finished; the shell then opens `/app/welcome`. */
+  onboarded: boolean;
   energy: { remaining: number; limit: number; used: number };
   proAnswers: { remaining: number; limit: number; used: number };
   xp: number;

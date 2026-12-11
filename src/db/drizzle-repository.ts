@@ -33,6 +33,7 @@ import {
   materials,
   placementAttempts,
   questionReports,
+  studentProfiles,
   questions,
   studyPlans,
   studyTasks,
@@ -57,6 +58,7 @@ import type {
   PlanRecord,
   QuestionRecord,
   QuestionReportRecord,
+  StudentProfileRecord,
   RivalRecord,
   SessionRecord,
   TaskRecord,
@@ -282,6 +284,30 @@ export class DrizzleRepository implements DhiriseRepository {
       await tx.insert(energyEvents).values(energyValues(event));
       return { spent: true, used: used + 1 };
     });
+  }
+
+  async getStudentProfile(userId: string): Promise<StudentProfileRecord | null> {
+    const [row] = await this.db.select().from(studentProfiles).where(eq(studentProfiles.userId, userId)).limit(1);
+    if (!row) return null;
+    return { ...row, onboardedAt: iso(row.onboardedAt), createdAt: iso(row.createdAt) ?? "", updatedAt: iso(row.updatedAt) ?? "" };
+  }
+
+  async upsertStudentProfile(profile: StudentProfileRecord): Promise<void> {
+    const values = {
+      ...profile,
+      onboardedAt: profile.onboardedAt ? at(profile.onboardedAt) : null,
+      createdAt: at(profile.createdAt),
+      updatedAt: at(profile.updatedAt),
+    };
+    const { userId, createdAt, ...patch } = values;
+    void userId;
+    void createdAt;
+    await this.db.insert(studentProfiles).values(values).onConflictDoUpdate({ target: studentProfiles.userId, set: patch });
+  }
+
+  async studentCodeTaken(code: string): Promise<boolean> {
+    const rows = await this.db.select({ id: studentProfiles.userId }).from(studentProfiles).where(eq(studentProfiles.studentCode, code)).limit(1);
+    return rows.length > 0;
   }
 
   async insertQuestionReport(report: QuestionReportRecord): Promise<InsertResult> {

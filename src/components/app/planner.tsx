@@ -196,7 +196,7 @@ export function PlanWizard({ initialCourseId }: { initialCourseId?: string }) {
             Continue
           </button>
         ) : (
-          <button type="button" className="press h-12 flex-1 rounded-2xl bg-sun text-sm font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] disabled:opacity-50" disabled={busy || !courseId || days.length === 0} onClick={() => void build()}>
+          <button type="button" className="press h-12 flex-1 rounded-2xl sun-key text-sm font-black text-fg disabled:opacity-50" disabled={busy || !courseId || days.length === 0} onClick={() => void build()}>
             {busy ? "Building…" : "Build plan · 1 energy"}
           </button>
         )}
@@ -338,7 +338,7 @@ export function PlanList() {
           <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-sun-soft text-amber-ink"><Icon name="calendar" className="size-7" /></span>
           <p className="mt-4 text-lg font-black">No plans yet</p>
           <p className="mt-1 text-fg-2">Tell Dhi your exam date and daily time. It plans the rest.</p>
-          <Link href="/app/plans/new" className="press mt-5 inline-flex h-12 items-center rounded-2xl bg-sun px-6 text-sm font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)]">Build my first plan</Link>
+          <Link href="/app/plans/new" className="press mt-5 inline-flex h-12 items-center rounded-2xl sun-key px-6 text-sm font-black text-fg">Build my first plan</Link>
         </div>
       ) : (
         <ul className="mt-6 space-y-3">

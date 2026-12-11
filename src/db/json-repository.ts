@@ -267,6 +267,23 @@ export class JsonRepository implements DhiriseRepository {
     });
   }
 
+  getStudentProfile(userId: string) {
+    return this.read((store) => (store.studentProfiles ?? []).find((row) => row.userId === userId) ?? null);
+  }
+
+  upsertStudentProfile(profile: Parameters<DhiriseRepository["upsertStudentProfile"]>[0]) {
+    return this.write((store) => {
+      store.studentProfiles ??= [];
+      const index = store.studentProfiles.findIndex((row) => row.userId === profile.userId);
+      if (index >= 0) store.studentProfiles[index] = profile;
+      else store.studentProfiles.push(profile);
+    });
+  }
+
+  studentCodeTaken(code: string) {
+    return this.read((store) => (store.studentProfiles ?? []).some((row) => row.studentCode === code));
+  }
+
   insertQuestionReport(report: Parameters<DhiriseRepository["insertQuestionReport"]>[0]): Promise<InsertResult> {
     return this.write((store) => {
       store.questionReports ??= [];
