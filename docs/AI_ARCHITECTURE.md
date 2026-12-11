@@ -23,7 +23,9 @@ PDF upload  (POST /api/v1/documents/upload → src/server/services/upload.ts)
    ├─ 1. Text layer ............ src/server/pdf/parse.ts (unpdf)
    │
    ├─ 2. OCR for image pages ... src/server/ai/ocr.ts
-   │      pages with < 40 chars of text (scans, photos, handwriting)
+   │      pages with < 40 chars of text (scans, photos, handwriting) and pages
+   │      whose text layer is garbled, e.g. Hindi with vowel signs out of order
+   │      (src/server/pdf/text-quality.ts)
    │      → copied into small PDFs with pdf-lib (5 pages per call)
    │      → sent to a vision model as a file part → transcription per page
    │      (Hindi kept in Devanagari, diagrams described in one line, unreadable
@@ -39,8 +41,16 @@ PDF upload  (POST /api/v1/documents/upload → src/server/services/upload.ts)
    │      drop anything malformed, merge topics that continue across batches,
    │      re-place MCQ answers so they are not biased to one letter
    │
-   └─ 5. Store ................. course, document, pages (incl. OCR text),
+   ├─ 5. Quality gate .......... src/server/ai/quality-gate.ts (+ quality-rules.ts)
+   │      rule checks, then an AI examiner keeps / fixes / drops each question
+   │      against its source page (docs/QUALITY.md)
+   │
+   └─ 6. Store ................. course, document (+ build_report), pages (incl. OCR text),
           concepts (+ misconceptions), questions (+ choice_notes)
+
+Steps 1–5 are one function, `ingestPdf()` in src/server/ai/ingest.ts, used by
+the upload service and by the test set (eval/), so tests measure exactly
+what students get.
 ```
 
 ### Fallback (an upload never fails because of the AI)
@@ -89,6 +99,8 @@ cost more (vision). A 150-page book can take 1–2 minutes to build.
 | `OPENROUTER_API_KEY` | Optional; takes priority over OpenAI. |
 | `OPENAI_MODEL` / `OPENROUTER_MODEL` | Model for chat (default `gpt-4o-mini`). |
 | `AI_INGEST_MODEL` | Optional override for OCR + course building only (e.g. `gpt-4o` for messy handwriting). Must accept PDF file input. |
+| `OPENAI_BASE_URL` | Optional OpenAI-compatible endpoint (Azure OpenAI, a proxy). |
+| `QUALITY_DASHBOARD_TOKEN` | Enables `GET /api/v1/quality` (docs/QUALITY.md). |
 
 ---
 
@@ -123,7 +135,13 @@ the vocabulary the student memory (phase 1b) will record against.
 
 ---
 
-## 4. How to test
+## 4. Keeping quality high
+
+Never fix problems one PDF at a time. The quality gate, the test set
+(`pnpm eval`), the Report button and the quality numbers are described in
+[QUALITY.md](QUALITY.md).
+
+## 5. How to test
 
 - Unit tests: `pnpm test` — `tests/ai-course-builder.test.ts` covers
   validation, merging, OCR page splitting, the full upload with a mocked
@@ -132,9 +150,10 @@ the vocabulary the student memory (phase 1b) will record against.
   typed PDF and a photo/scan of handwritten notes. The toast says how many
   pages were read as handwriting and how many topics were built.
 
-## 5. Database changes (run once on Postgres)
+## 6. Database changes (run once on Postgres)
 
-`concepts.misconceptions jsonb not null default '[]'` and
-`questions.choice_notes jsonb` were added. On Postgres run
+`concepts.misconceptions jsonb not null default '[]'`,
+`questions.choice_notes jsonb`, `documents.build_report jsonb` and the
+`question_reports` table were added. On Postgres run
 `pnpm exec drizzle-kit push` after pulling. The JSON store needs nothing:
 older rows simply have no notes.

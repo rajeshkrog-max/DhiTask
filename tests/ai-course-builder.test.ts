@@ -122,6 +122,11 @@ describe("upload pipeline", () => {
           calls.push("ocr");
           return reply({ pages: [{ index: 1, text: "Calvin Cycle\nHappens in the stroma. Uses ATP and NADPH to fix CO2 into sugar." }, { index: 2, text: "Rubisco fixes CO2 onto RuBP." }] });
         }
+        if (body.includes("strict senior examiner")) {
+          calls.push("review");
+          const ids = [...body.matchAll(/\\"id\\":\\"(t\d+q\d+)\\"/g)].map((match) => match[1]);
+          return reply({ reviews: ids.map((id) => ({ id, verdict: "keep", issues: [] })) });
+        }
         calls.push("build");
         return reply({ course: { title: "Photosynthesis", subject: "Biology" }, topics: [goodTopic] });
       }),
@@ -134,7 +139,7 @@ describe("upload pipeline", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.data).toMatchObject({ builtWith: "ai", ocrPages: 2, conceptCount: 1 });
-    expect(calls).toEqual(["ocr", "build"]);
+    expect(calls).toEqual(["ocr", "build", "review"]);
 
     const { getRepository } = await import("@/db");
     const repo = await getRepository();

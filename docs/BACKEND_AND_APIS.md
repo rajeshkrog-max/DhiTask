@@ -17,7 +17,9 @@ Codes: `unauthorized` 401, `not_found` 404, `invalid_input` 400, `energy_exceede
 | GET | `/api/v1/me` | — | user, energy, proAnswers, xp, level, streak |
 | GET | `/api/v1/courses` | — | course cards (`solid`, `topicCount`, `examLabel`) |
 | GET | `/api/v1/courses/:id/map` | — | hero topic, topics, materials, plan summary |
-| POST | `/api/v1/documents/upload` | multipart `file`, `examTrack`, `examDate`, optional `title` | `{ courseId, documentId, conceptCount, pageCount }` |
+| POST | `/api/v1/documents/upload` | multipart `file`, `examTrack`, `examDate`, optional `title` | `{ courseId, documentId, conceptCount, pageCount, builtWith: "ai"\|"rules", ocrPages }` |
+| POST | `/api/v1/questions/:id/report` | `{ reason: "wrong_answer"\|"two_correct"\|"confusing"\|"not_in_notes"\|"other", note? }` | `{ hidden: true }` (hidden for this student) |
+| GET | `/api/v1/quality?days=30` | header `x-quality-token` | aggregated quality numbers; 404 unless `QUALITY_DASHBOARD_TOKEN` is set (docs/QUALITY.md) |
 | POST | `/api/v1/courses/:id/placement/start` | — | `{ attemptId, question, finished }` |
 | POST | `/api/v1/courses/:id/placement/answer` | `{ attemptId, questionId, choice: 0–3 \| "unknown" }` | next question or `{ result }` |
 | POST | `/api/v1/dhi/course-plan/build` | `{ courseId, goal, examDate, dailyMinutes, activeWeekdays }` | `{ planId, sessionCount, energyRemaining }` |
@@ -32,7 +34,7 @@ Codes: `unauthorized` 401, `not_found` 404, `invalid_input` 400, `energy_exceede
 | POST | `/api/v1/courses/:id/materials` | `{ conceptId?, kind, difficulty, count, note, proModel }` | `{ id, energyRemaining }` |
 | GET | `/api/v1/artifacts/:id` | — | cards or questions or guide |
 | POST | `/api/v1/artifacts/:id/review` | `{ cardId, grade: "right"\|"wrong" }` | mastery + xp |
-| POST | `/api/v1/artifacts/:id/quiz` | `{ questionId, choice }` | `{ correct, explanation, page }` |
+| POST | `/api/v1/artifacts/:id/quiz` | `{ questionId, choice }` | `{ correct, explanation, mixUp, page }` |
 | GET | `/api/v1/leaderboard` | — | Bronze rows, live XP on the signed-in row |
 | GET/POST | `/api/v1/videos` | — | monthly preview; POST spends one grant |
 | GET | `/api/v1/documents/:id/pages/:page` | — | `{ title, page, pageCount, text }` |

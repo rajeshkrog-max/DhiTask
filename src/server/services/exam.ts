@@ -11,6 +11,7 @@ import { getRepository } from "@/db";
 import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
 import { mixUpFor } from "@/server/services/feedback";
+import { hideReported } from "@/server/services/reports";
 
 export async function listExamQuestions(userId: string, courseId: string): Promise<
   ServiceResult<{ questions: { id: string; prompt: string; choices: string[]; conceptTitle: string }[] }>
@@ -25,7 +26,7 @@ export async function listExamQuestions(userId: string, courseId: string): Promi
     const right = mastery.find((row) => row.conceptId === b.id)?.decayedScore ?? 0;
     return left - right || a.sortOrder - b.sortOrder;
   });
-  const questions = await repo.listQuestionsForConcepts(concepts.map((concept) => concept.id));
+  const questions = await hideReported(userId, await repo.listQuestionsForConcepts(concepts.map((concept) => concept.id)));
   const picked: { question: (typeof questions)[number]; title: string }[] = [];
   for (const concept of order) {
     const question = questions.find(

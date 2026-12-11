@@ -32,6 +32,7 @@ import {
   mastery,
   materials,
   placementAttempts,
+  questionReports,
   questions,
   studyPlans,
   studyTasks,
@@ -55,6 +56,7 @@ import type {
   PlacementAttemptRecord,
   PlanRecord,
   QuestionRecord,
+  QuestionReportRecord,
   RivalRecord,
   SessionRecord,
   TaskRecord,
@@ -282,6 +284,30 @@ export class DrizzleRepository implements DhiriseRepository {
     });
   }
 
+  async insertQuestionReport(report: QuestionReportRecord): Promise<InsertResult> {
+    const inserted = await this.db
+      .insert(questionReports)
+      .values({ ...report, createdAt: at(report.createdAt) })
+      .onConflictDoNothing()
+      .returning({ id: questionReports.id });
+    return inserted.length > 0 ? "inserted" : "duplicate";
+  }
+
+  async listReportedQuestionIds(userId: string): Promise<string[]> {
+    const rows = await this.db.select({ id: questionReports.questionId }).from(questionReports).where(eq(questionReports.userId, userId));
+    return rows.map((row) => row.id);
+  }
+
+  async listAllQuestionReports(): Promise<QuestionReportRecord[]> {
+    const rows = await this.db.select().from(questionReports);
+    return rows.map((row) => ({ ...row, reason: row.reason as QuestionReportRecord["reason"], createdAt: iso(row.createdAt) ?? "" }));
+  }
+
+  async listAllDocumentReports() {
+    const rows = await this.db.select({ documentId: documents.id, createdAt: documents.createdAt, buildReport: documents.buildReport }).from(documents);
+    return rows.map((row) => ({ documentId: row.documentId, createdAt: iso(row.createdAt) ?? "", buildReport: row.buildReport ?? null }));
+  }
+
   async insertEnergy(event: EnergyEventRecord): Promise<InsertResult> {
     const inserted = await this.db.insert(energyEvents).values(energyValues(event)).onConflictDoNothing().returning({ id: energyEvents.id });
     return inserted.length > 0 ? "inserted" : "duplicate";
@@ -505,7 +531,7 @@ function documentRecord(row: typeof documents.$inferSelect): DocumentRecord {
 }
 
 function documentValues(document: DocumentRecord) {
-  return { ...document, createdAt: at(document.createdAt), updatedAt: at(document.updatedAt) };
+  return { ...document, buildReport: document.buildReport ?? null, createdAt: at(document.createdAt), updatedAt: at(document.updatedAt) };
 }
 
 function documentPatch(patch: Partial<DocumentRecord>) {

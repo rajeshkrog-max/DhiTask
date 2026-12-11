@@ -24,12 +24,10 @@ import { randomUUID } from "node:crypto";
 import { getRepository } from "@/db";
 import { kolkataDate } from "@/lib/dates";
 import type { ExamTrack } from "@/db/records";
-import { aiConfigured } from "@/server/ai/client";
-import { buildCourseWithAi } from "@/server/ai/course-builder";
+import { formatChem } from "@/lib/chem";
 import type { BuiltQuestion } from "@/server/ai/course-schema";
-import { MIN_TEXT_CHARS, transcribePages } from "@/server/ai/ocr";
+import { ingestPdf } from "@/server/ai/ingest";
 import { extractConceptsFromPages } from "@/server/pdf/concepts";
-import { extractPdfPages } from "@/server/pdf/parse";
 import { questionsFromConcepts } from "@/server/pdf/questions";
 import { fail, type ServiceResult } from "@/server/http";
 import { getStorage } from "@/storage";
@@ -49,37 +47,21 @@ export async function uploadPdf(input: {
   if (!input.fileName.toLowerCase().endsWith(".pdf")) return fail("invalid_input", "Upload a .pdf file.", 400);
   if (input.examDate < kolkataDate()) return fail("invalid_input", "Pick an exam date that is still ahead.", 400);
 
-  // 1. Text layer.
-  let pages: { page: number; text: string }[];
-  try {
-    pages = await extractPdfPages(input.bytes);
-  } catch {
-    return fail("invalid_input", "Dhi could not open that PDF.", 400);
+  // Text layer → OCR for image pages → AI course builder → quality gate (server/ai/ingest.ts).
+  const ingested = await ingestPdf(input.bytes, input.examTrack);
+  if (!ingested.ok) {
+    const message = {
+      unreadable: "Dhi could not open that PDF.",
+      no_text: "Dhi could not read this PDF, even as a scan. Try clearer photos or a sharper scan.",
+      scan_needs_ai: "This looks like a scanned or handwritten PDF. Dhi needs an AI key to read those. Ask your admin, or upload a typed PDF.",
+    }[ingested.reason];
+    return fail("invalid_input", message, 400);
   }
+  const { pages, built, report } = ingested;
+  const ocrPages = report.ocrPages;
+  const builtWith = report.builtWith;
 
-  // 2. Pages with no text layer (scans, photos, handwriting) are read by a vision model.
-  let ocrPages = 0;
-  const imagePages = pages.filter((page) => page.text.trim().length < MIN_TEXT_CHARS).map((page) => page.page);
-  if (imagePages.length > 0 && aiConfigured()) {
-    const read = await transcribePages(input.bytes, imagePages);
-    ocrPages = read.size;
-    pages = pages.map((page) => (read.has(page.page) ? { page: page.page, text: read.get(page.page)! } : page));
-  }
-
-  const textLength = pages.reduce((sum, page) => sum + page.text.trim().length, 0);
-  if (textLength < 40) {
-    return fail(
-      "invalid_input",
-      aiConfigured()
-        ? "Dhi could not read this PDF, even as a scan. Try clearer photos or a sharper scan."
-        : "This looks like a scanned or handwritten PDF. Dhi needs an AI key to read those. Ask your admin, or upload a typed PDF.",
-      400,
-    );
-  }
-
-  // 3. Course: AI builder first (topics, exam-style questions, misconceptions); rules as the fallback.
-  const built = await buildCourseWithAi(pages, input.examTrack).catch(() => null);
-  const builtWith: "ai" | "rules" = built ? "ai" : "rules";
+  // Rules are the fallback when there is no key or every AI call failed.
   const drafts = built
     ? built.topics.map((topic) => ({ ...topic }))
     : (await maybeRefine(extractConceptsFromPages(pages))).map((draft) => ({ ...draft, misconceptions: [] as string[], questions: [] as BuiltQuestion[] }));
@@ -117,6 +99,7 @@ export async function uploadPdf(input: {
     pageCount: pages.length,
     status: "ready",
     error: null,
+    buildReport: { ...report, topics: drafts.length },
     createdAt: now,
     updatedAt: now,
   });
@@ -134,8 +117,8 @@ export async function uploadPdf(input: {
     documentId,
     courseId,
     parentId: null,
-    title: draft.title,
-    summary: draft.summary,
+    title: formatChem(draft.title),
+    summary: formatChem(draft.summary),
     terms: draft.terms,
     misconceptions: draft.misconceptions,
     pageStart: draft.pageStart,
@@ -162,10 +145,10 @@ export async function uploadPdf(input: {
       materialId: null,
       pool: question.pool,
       format: question.format,
-      prompt: question.prompt,
-      choices: question.choices,
+      prompt: formatChem(question.prompt),
+      choices: question.format === "mcq" ? question.choices.map(formatChem) : question.choices,
       answerIndex: question.answerIndex,
-      explanation: question.explanation,
+      explanation: formatChem(question.explanation),
       sourcePage: question.sourcePage ?? concept.pageStart,
       choiceNotes: question.choiceNotes,
       sortOrder: index,

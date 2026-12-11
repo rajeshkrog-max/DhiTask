@@ -15,6 +15,7 @@ import type {
   CourseRecord,
   DocumentRecord,
   EnergyEventRecord,
+  QuestionReportRecord,
   LearnStateRecord,
   MasteryRecord,
   MaterialRecord,
@@ -74,6 +75,12 @@ export interface DhiriseRepository {
 
   listEnergy(userId: string, usedOn: string): Promise<EnergyEventRecord[]>;
   insertEnergy(event: EnergyEventRecord): Promise<InsertResult>;
+  /** One report per student per question; a second report is a duplicate. */
+  insertQuestionReport(report: QuestionReportRecord): Promise<InsertResult>;
+  listReportedQuestionIds(userId: string): Promise<string[]>;
+  /** For the quality numbers only (aggregated, never shown per student). */
+  listAllQuestionReports(): Promise<QuestionReportRecord[]>;
+  listAllDocumentReports(): Promise<{ documentId: string; createdAt: string; buildReport: Record<string, unknown> | null }[]>;
   /**
    * Count today's energy and record one more unit in a single atomic step.
    * Returns `spent: false` when `limit` is already reached. Two parallel

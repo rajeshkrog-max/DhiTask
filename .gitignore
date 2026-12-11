@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local JSON database and uploaded PDFs (zero-config dev)
 /data
+
+# ingestion test set runs (eval/baseline.json is committed)
+/eval/results/

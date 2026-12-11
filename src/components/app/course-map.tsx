@@ -98,6 +98,7 @@ export function CourseMap({ courseId }: { courseId: string }) {
 
   const weakest = data.weakest;
   const ordered = [...data.topics].sort((a, b) => a.solid - b.solid);
+  const fresh = data.topics.every((topic) => topic.solid === 0);
   const suggestions = weakest
     ? ["Explain my weakest topic simply", "Give me a real-life example", "Quiz me on what I keep getting wrong", "Hinglish mein samjhao"]
     : ["Summarise this chapter", "Quiz me"];
@@ -133,12 +134,16 @@ export function CourseMap({ courseId }: { courseId: string }) {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-extrabold text-fg-3">Course mastery</p>
               <h2 className="mt-1 text-[21px] font-black leading-snug">
-                {data.solid >= 80 ? "You are exam-ready. Keep it fresh." : weakest ? "One weak topic is holding you back." : "Let's start your first topic."}
+                {fresh ? "New course. Let's begin." : data.solid >= 80 ? "You are exam-ready. Keep it fresh." : weakest ? "One weak topic is holding you back." : "Let's start your first topic."}
               </h2>
-              {weakest ? <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">Fix <b>{weakest.title}</b> next. Dhi will teach it from your own pages.</p> : null}
+              {weakest ? (
+                <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">
+                  {fresh ? <>Start with <b>{weakest.title}</b>. Dhi will teach it from your own pages.</> : <>Fix <b>{weakest.title}</b> next. Dhi will teach it from your own pages.</>}
+                </p>
+              ) : null}
               {weakest ? (
                 <button type="button" className="press mt-4 inline-flex items-center gap-2 rounded-2xl bg-sun px-6 py-3.5 text-[15px] font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] transition-transform hover:-translate-y-0.5" onClick={() => void practice(weakest.id)}>
-                  <Icon name="play" className="size-4" /> Fix weakest topic
+                  <Icon name="play" className="size-4" /> {fresh ? "Start first topic" : "Fix weakest topic"}
                 </button>
               ) : null}
               <div data-testid="solid-bar" className="sr-only">{data.solid}% solid</div>

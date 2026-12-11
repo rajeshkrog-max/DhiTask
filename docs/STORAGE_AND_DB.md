@@ -31,7 +31,7 @@ Added for this milestone:
 | `video_grants` | Monthly video uses. |
 | `auth_sessions`, `auth_accounts`, `auth_verifications` | Better Auth. Unused in demo mode. |
 
-`concepts.terms` is `jsonb` string[]. `concepts.misconceptions` (jsonb string[]) and `questions.choice_notes` (jsonb, one note per choice, null for the right one) are written by the AI course builder; older rows have none. After pulling that change, run `pnpm exec drizzle-kit push` once on Postgres. `energy_events.ref_id` plus `used_on` is unique so a plan or material cannot charge twice. Flashcards gained `material_id` and `tested_concept`.
+`concepts.terms` is `jsonb` string[]. `concepts.misconceptions` (jsonb string[]) and `questions.choice_notes` (jsonb, one note per choice, null for the right one) are written by the AI course builder; older rows have none. `documents.build_report` (jsonb) records how each course was built (docs/QUALITY.md). `question_reports` holds students' "Report" flags (one per student per question). After pulling these changes, run `pnpm exec drizzle-kit push` once on Postgres. `energy_events.ref_id` plus `used_on` is unique so a plan or material cannot charge twice. Flashcards gained `material_id` and `tested_concept`.
 
 ### Seed
 

@@ -267,6 +267,27 @@ export class JsonRepository implements DhiriseRepository {
     });
   }
 
+  insertQuestionReport(report: Parameters<DhiriseRepository["insertQuestionReport"]>[0]): Promise<InsertResult> {
+    return this.write((store) => {
+      store.questionReports ??= [];
+      if (store.questionReports.some((row) => row.userId === report.userId && row.questionId === report.questionId)) return "duplicate";
+      store.questionReports.push(report);
+      return "inserted";
+    });
+  }
+
+  listReportedQuestionIds(userId: string) {
+    return this.read((store) => (store.questionReports ?? []).filter((row) => row.userId === userId).map((row) => row.questionId));
+  }
+
+  listAllQuestionReports() {
+    return this.read((store) => [...(store.questionReports ?? [])]);
+  }
+
+  listAllDocumentReports() {
+    return this.read((store) => store.documents.map((row) => ({ documentId: row.id, createdAt: row.createdAt, buildReport: row.buildReport ?? null })));
+  }
+
   insertEnergy(event: Parameters<DhiriseRepository["insertEnergy"]>[0]): Promise<InsertResult> {
     return this.write((store) => {
       const clash = store.energyEvents.some(

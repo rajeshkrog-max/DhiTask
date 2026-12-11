@@ -78,7 +78,7 @@ export function normaliseTitle(title: string): string {
     .trim();
 }
 
-function cleanQuestion(raw: unknown, pages: { min: number; max: number }): BuiltQuestion | null {
+export function cleanQuestion(raw: unknown, pages: { min: number; max: number }): BuiltQuestion | null {
   const parsed = questionSchema.safeParse(raw);
   if (!parsed.success) return null;
   const question = parsed.data;

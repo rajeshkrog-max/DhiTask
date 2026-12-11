@@ -19,6 +19,7 @@ import { announce, api, refreshShell, streamChat } from "@/components/app/api";
 import { DhiMark, Icon } from "@/components/app/marks";
 import { CitationChips, ConceptPopover, RichText, useConceptMenu, type Citation } from "@/components/app/message";
 import { useSource } from "@/components/app/source";
+import { ReportQuestion } from "@/components/app/report";
 
 type Learn = {
   sessionId: string;
@@ -344,9 +345,13 @@ export function LearnSession({ courseId, sessionId }: { courseId: string; sessio
                 </li>
               ))}
             </ul>
-            {!feedback ? (
-              <button type="button" className="mt-4 self-start text-sm font-black text-fg-3 underline-offset-4 hover:text-fg hover:underline" onClick={() => void answerWarmup("unknown")}>I don&apos;t know yet</button>
-            ) : (
+            <div className="mt-4 flex min-h-8 items-center justify-between gap-3">
+              {!feedback ? (
+                <button type="button" className="text-sm font-black text-fg-3 underline-offset-4 hover:text-fg hover:underline" onClick={() => void answerWarmup("unknown")}>I don&apos;t know yet</button>
+              ) : <span />}
+              <ReportQuestion key={warmupQuestion.id} questionId={warmupQuestion.id} />
+            </div>
+            {!feedback ? null : (
               <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
                 <p className={`flex items-center gap-2 text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>
                   {feedback.correct ? <Icon name="tick" className="size-5" /> : null}

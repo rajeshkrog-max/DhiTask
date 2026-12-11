@@ -20,6 +20,7 @@ import { nextTopicId, shouldStopPlacement } from "@/server/placement/adaptive";
 import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
 import { mixUpFor } from "@/server/services/feedback";
+import { hideReported } from "@/server/services/reports";
 
 const DAY_MS = 86_400_000;
 
@@ -158,14 +159,15 @@ async function ownedCourse(userId: string, courseId: string) {
 async function bankFor(courseId: string) {
   const repo = await getRepository();
   const concepts = await repo.listConcepts(courseId);
-  const mastery = await repo.listMastery((await repo.getCourse(courseId))?.userId ?? "");
+  const ownerId = (await repo.getCourse(courseId))?.userId ?? "";
+  const mastery = await repo.listMastery(ownerId);
   const scored = concepts
     .map((concept) => ({
       concept,
       solid: mastery.find((row) => row.conceptId === concept.id)?.decayedScore ?? 0,
     }))
     .sort((a, b) => a.solid - b.solid || a.concept.sortOrder - b.concept.sortOrder);
-  const questions = (await repo.listQuestionsForConcepts(concepts.map((concept) => concept.id))).filter(
+  const questions = (await hideReported(ownerId, await repo.listQuestionsForConcepts(concepts.map((concept) => concept.id)))).filter(
     (question) => question.pool === "placement" || question.pool === "both",
   );
   const documents = new Map((await repo.listDocuments(courseId)).map((document) => [document.id, document.title]));

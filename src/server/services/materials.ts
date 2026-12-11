@@ -20,6 +20,7 @@ import { canSpend, ENERGY_LIMITS, MATERIAL_ENERGY_COST, quotaRemaining } from "@
 import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
 import { mixUpFor } from "@/server/services/feedback";
+import { hideReported } from "@/server/services/reports";
 
 export async function createMaterial(input: {
   userId: string;
@@ -50,7 +51,7 @@ export async function createMaterial(input: {
     return fail("energy_exceeded", "Today's energy is used up. It refills at midnight IST.", 429);
   }
 
-  const questions = await repo.listQuestionsForConcepts([concept.id]);
+  const questions = await hideReported(input.userId, await repo.listQuestionsForConcepts([concept.id]));
   const now = new Date().toISOString();
   const id = randomUUID();
   const count = Math.min(20, Math.max(3, input.count));
@@ -109,7 +110,7 @@ export async function getArtifact(userId: string, materialId: string): Promise<S
   const concept = material.conceptId ? await repo.getConcept(material.conceptId) : null;
   const document = concept ? await repo.getDocument(concept.documentId) : null;
   const cards = await repo.listCards(material.id);
-  const questions = (await repo.listQuestionsForConcepts(concept ? [concept.id] : [])).filter((question) => question.materialId === material.id);
+  const questions = await hideReported(userId, (await repo.listQuestionsForConcepts(concept ? [concept.id] : [])).filter((question) => question.materialId === material.id));
   return {
     ok: true,
     data: {

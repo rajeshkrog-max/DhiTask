@@ -22,6 +22,7 @@ import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
 import { createMaterial } from "@/server/services/materials";
 import { mixUpFor } from "@/server/services/feedback";
+import { hideReported } from "@/server/services/reports";
 
 export async function openTask(userId: string, taskId: string): Promise<ServiceResult<{ href: string }>> {
   const repo = await getRepository();
@@ -115,7 +116,7 @@ export async function getLearnSession(userId: string, sessionId: string): Promis
   if (!loaded.ok) return loaded;
   const { repo, session, concept, state, course } = loaded.data;
   const concepts = await repo.listConcepts(course.id);
-  const questions = await warmupQuestions(concept, concepts);
+  const questions = await warmupQuestions(concept, concepts, course.userId);
   const messages = await repo.listMessages(session.id);
   const user = await repo.getUser(userId);
   const bounds = kolkataDayBounds();
@@ -197,7 +198,7 @@ export async function answerWarmup(input: {
   const answeredIds = [...(state?.answeredIds ?? []), question.id];
   const warmupCorrect = (state?.warmupCorrect ?? 0) + (outcome === "correct" ? 1 : 0);
   const concepts = await repo.listConcepts(course.id);
-  const questions = await warmupQuestions(concept, concepts);
+  const questions = await warmupQuestions(concept, concepts, course.userId);
   const finished = answeredIds.length >= questions.length;
   await repo.updateLearnState(session.id, {
     stage: "warmup",
@@ -242,9 +243,9 @@ async function load(userId: string, sessionId: string) {
   return { ok: true as const, data: { repo, session, concept, state, course } };
 }
 
-async function warmupQuestions(concept: ConceptRecord, concepts: ConceptRecord[]): Promise<QuestionRecord[]> {
+async function warmupQuestions(concept: ConceptRecord, concepts: ConceptRecord[], userId: string): Promise<QuestionRecord[]> {
   const repo = await getRepository();
-  const all = await repo.listQuestionsForConcepts(concepts.map((item) => item.id));
+  const all = await hideReported(userId, await repo.listQuestionsForConcepts(concepts.map((item) => item.id)));
   const own = all.filter((question) => question.conceptId === concept.id && (question.pool === "warmup" || question.pool === "both"));
   const extra = all.filter((question) => question.conceptId !== concept.id && (question.pool === "warmup" || question.pool === "both"));
   return [...own, ...extra].slice(0, 5);

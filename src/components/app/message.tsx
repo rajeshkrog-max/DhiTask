@@ -12,6 +12,8 @@
 
 import { useEffect, useState } from "react";
 
+import { formatChem } from "@/lib/chem";
+
 export type Citation = {
   documentId: string;
   page: number;
@@ -20,7 +22,7 @@ export type Citation = {
 };
 
 export function RichText({ body, onTerm }: { body: string; onTerm: (term: string, anchor: HTMLElement) => void }) {
-  const parts = body.split(/(\[\[[^\]]+\]\])/g);
+  const parts = formatChem(body).split(/(\[\[[^\]]+\]\])/g);
   return (
     <p className="whitespace-pre-wrap break-words text-[16px] leading-[1.75] text-fg">
       {parts.map((part, index) => {

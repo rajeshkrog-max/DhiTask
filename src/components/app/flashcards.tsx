@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { announce, api, refreshShell } from "@/components/app/api";
 import { DhiMark, Icon } from "@/components/app/marks";
 import { useSource } from "@/components/app/source";
+import { ReportQuestion } from "@/components/app/report";
 
 type Card = {
   id: string;
@@ -297,7 +298,10 @@ function Quiz({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
           </li>
         ))}
       </ul>
-      <button type="button" className="mt-4 self-start text-sm font-black text-fg-3 underline-offset-4 hover:text-fg hover:underline" disabled={Boolean(feedback)} onClick={() => void choose("unknown")}>I don&apos;t know yet</button>
+      <div className="mt-4 flex min-h-8 items-center justify-between gap-3">
+        <button type="button" className="text-sm font-black text-fg-3 underline-offset-4 hover:text-fg hover:underline disabled:opacity-40" disabled={Boolean(feedback)} onClick={() => void choose("unknown")}>I don&apos;t know yet</button>
+        <ReportQuestion key={question.id} questionId={question.id} />
+      </div>
       {feedback ? (
         <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
           <p className={`text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>{feedback.correct ? "Correct!" : "Not quite. Here's the idea:"}</p>

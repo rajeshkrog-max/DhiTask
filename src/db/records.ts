@@ -54,6 +54,8 @@ export type DocumentRecord = {
   pageCount: number | null;
   status: "uploaded" | "processing" | "ready" | "failed";
   error: string | null;
+  /** How the course was built: AI or rules, OCR pages, quality-gate counts (server/ai/ingest.ts BuildReport). */
+  buildReport?: Record<string, unknown> | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -266,6 +268,20 @@ export type VideoGrantRecord = {
   used: number;
 };
 
+export type ReportReason = "wrong_answer" | "two_correct" | "confusing" | "not_in_notes" | "other";
+
+/** A student flagged a question. The question is hidden for that student (docs/QUALITY.md). */
+export type QuestionReportRecord = {
+  id: string;
+  userId: string;
+  questionId: string;
+  conceptId: string;
+  courseId: string;
+  reason: ReportReason;
+  note: string | null;
+  createdAt: string;
+};
+
 export type StoreData = {
   users: UserRecord[];
   courses: CourseRecord[];
@@ -287,4 +303,6 @@ export type StoreData = {
   placements: PlacementAttemptRecord[];
   rivals: RivalRecord[];
   videoGrants: VideoGrantRecord[];
+  /** Optional so data files written before reports existed still load. */
+  questionReports?: QuestionReportRecord[];
 };

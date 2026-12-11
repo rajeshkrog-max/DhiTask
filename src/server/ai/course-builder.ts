@@ -59,6 +59,9 @@ QUESTIONS (4-6 per topic)
 - Test understanding and application, not page layout, headings or who wrote the notes.
 - The correct answer must be supported by the pages; sourcePage is the page that supports it; explanation says why in 1-2 sentences.
 - Wrong choices must be plausible and come from real confusions (use the misconceptions). Never use "all of the above" or "none of the above".
+- Every choice must mean something different. Two choices that say the same thing in a different order (e.g. the same equation with terms swapped) are not allowed.
+- explanation: start with the correct answer ("Correct: ..."), then why in 1-2 sentences.
+- Write chemical formulas with Unicode subscripts (CO₂, H₂O, C₆H₁₂O₆, NADPH) and use → for reactions.
 - choiceNotes: one entry per choice. null for the correct choice; for each wrong choice, the misunderstanding it reveals in under 20 words.
 - If the material is a question bank, adapt its questions but keep only those whose answers the pages support.
 

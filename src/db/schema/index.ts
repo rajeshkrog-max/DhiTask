@@ -39,6 +39,7 @@ export { dhiMessages, dhiSessions, type StoredCitation } from "./dhi-sessions";
 export { learnStates } from "./learn-states";
 export { materials, type GuideSection } from "./materials";
 export { questions } from "./questions";
+export { questionReports } from "./question-reports";
 export { flashcards } from "./flashcards";
 export { mastery } from "./mastery";
 export { conceptEvents } from "./concept-events";

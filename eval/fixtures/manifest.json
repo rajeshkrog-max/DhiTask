@@ -1,0 +1,77 @@
+{
+  "about": "Expectations for each sample PDF. 'mustCover' lists topics a good course must contain; each entry is a list of acceptable words (any one matching a topic title or summary counts). 'mustNotCover' are words no topic title may contain (ads, index pages). Keep these about the material, never about one model's exact output.",
+  "fixtures": {
+    "bio-photosynthesis-notes": {
+      "kind": "typed short notes with a table and equations",
+      "examTrack": "neet",
+      "minTopics": 3,
+      "maxTopics": 6,
+      "mustCover": [["light reaction", "light-dependent"], ["calvin", "dark reaction", "light-independent"], ["c4", "kranz"], ["limiting factor", "factors"]],
+      "mustNotCover": [],
+      "expectOcr": false
+    },
+    "physics-laws-of-motion": {
+      "kind": "textbook chapter with numbered sections and formulas",
+      "examTrack": "jee",
+      "minTopics": 4,
+      "maxTopics": 8,
+      "mustCover": [["first law", "inertia"], ["second law", "f = ma", "f=ma"], ["third law", "action"], ["conservation of momentum", "momentum"], ["friction"]],
+      "mustNotCover": [],
+      "expectOcr": false
+    },
+    "chem-chemical-reactions": {
+      "kind": "formula-heavy board chapter",
+      "examTrack": "cbse",
+      "minTopics": 3,
+      "maxTopics": 7,
+      "mustCover": [["combination", "decomposition", "types of"], ["displacement"], ["oxidation", "redox"], ["corrosion", "rancidity"]],
+      "mustNotCover": [],
+      "expectOcr": false
+    },
+    "history-revolt-1857-long": {
+      "kind": "multi-section prose chapter",
+      "examTrack": "upsc",
+      "minTopics": 4,
+      "maxTopics": 10,
+      "mustCover": [["cause"], ["spread", "leader", "course"], ["suppression", "consequence", "1858"], ["nature", "significance", "historian"]],
+      "mustNotCover": [],
+      "expectOcr": false
+    },
+    "hinglish-cell-notes": {
+      "kind": "Hindi + English mixed notes (text layer extracts garbled, must be re-read)",
+      "examTrack": "cbse",
+      "minTopics": 3,
+      "maxTopics": 7,
+      "mustCover": [["membrane", "झिल्ली", "osmosis"], ["nucleus", "केंद्रक", "dna"], ["mitochondria", "powerhouse", "माइटोकॉन्ड्रिया"], ["plastid", "vacuole", "chloroplast", "lysosome"]],
+      "mustNotCover": [],
+      "expectOcr": true
+    },
+    "qbank-human-digestion": {
+      "kind": "question bank with an answer key",
+      "examTrack": "neet",
+      "minTopics": 2,
+      "maxTopics": 6,
+      "mustCover": [["stomach", "pepsin", "mouth", "saliva"], ["small intestine", "villi", "absorption"], ["bile", "liver", "pancreas", "pancreatic"]],
+      "mustNotCover": ["answer key", "question bank"],
+      "expectOcr": false
+    },
+    "handwritten-respiration-scan": {
+      "kind": "handwritten notes, image-only scan",
+      "examTrack": "neet",
+      "minTopics": 2,
+      "maxTopics": 5,
+      "mustCover": [["breathing", "inspiration", "expiration", "air path"], ["exchange", "alveoli", "diffusion"], ["transport", "haemoglobin", "hemoglobin", "bicarbonate"]],
+      "mustNotCover": [],
+      "expectOcr": true
+    },
+    "coaching-module-with-ads": {
+      "kind": "coaching module with an ad cover, index page and ads",
+      "examTrack": "jee",
+      "minTopics": 2,
+      "maxTopics": 6,
+      "mustCover": [["unit", "si", "measurement"], ["significant figure", "error"], ["dimension"]],
+      "mustNotCover": ["academy", "admission", "index", "crash course", "scholarship"],
+      "expectOcr": false
+    }
+  }
+}

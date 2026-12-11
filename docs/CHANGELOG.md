@@ -7,6 +7,36 @@ Format: **date — title** (commit), then *Why*, *What changed*, *How to verify*
 
 ---
 
+## 2026-12-11 — Quality system: gate, test set, Report button, numbers
+
+**Why.** Fixing AI output by looking at individual PDFs does not scale and
+causes regressions. The system now checks and measures quality by itself.
+
+**What changed.**
+- Quality gate on every upload: `quality-rules.ts` (duplicate options incl.
+  reordered equations, meta prompts, explanation names the answer, formula
+  subscripts) and `quality-gate.ts` (AI examiner: keep / fix / drop).
+- `ingest.ts`: the pipeline as one function used by upload and the test set;
+  writes a build report to `documents.build_report`.
+- Garbled text layers (e.g. Hindi with vowel signs out of order, unmapped
+  fonts) are detected (`pdf/text-quality.ts`) and read by OCR.
+- Test set `eval/`: 8 sample PDFs, expectations, 0–100 scoring, baseline
+  comparison; `pnpm eval`.
+- "Report" link under every practice question; `POST /api/v1/questions/:id/report`;
+  reported questions are hidden for that student; `question_reports` table.
+- `GET /api/v1/quality` (token-protected) aggregates the numbers.
+- General prompt rules: distinct options, explanation starts with the answer,
+  formulas with subscripts; Dhi's chat prompt now asks for short, simple,
+  example-led replies and gentle correction. New-course message on the course page.
+- `OPENAI_BASE_URL` and `QUALITY_DASHBOARD_TOKEN` env vars.
+
+**How to verify.** `pnpm test` (64 tests). With a key: `pnpm eval`, then
+`EVAL_SAVE_BASELINE=1 pnpm eval` once to save the first baseline.
+**Postgres.** `pnpm exec drizzle-kit push`.
+**Decision.** [0004](decisions/0004-quality-system.md). **Guide.** [QUALITY.md](QUALITY.md).
+
+---
+
 ## 2026-12-11 — AI builder: split notes into proper topics
 
 **Why.** First real test (2-page photosynthesis notes) produced a single topic,

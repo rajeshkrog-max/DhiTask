@@ -10,6 +10,9 @@
  * - `callJson()` sends text and, optionally, a PDF file part (used for OCR of
  *   scanned or handwritten pages). It retries once on 429/5xx/timeouts.
  *
+ * OPENAI_BASE_URL points the OpenAI path at a compatible endpoint (Azure
+ * OpenAI, a proxy, or a local test server); default https://api.openai.com/v1.
+ *
  * Models: AI_INGEST_MODEL overrides the model for course building and OCR;
  * otherwise OPENROUTER_MODEL / OPENAI_MODEL, then gpt-4o-mini. The model must
  * accept PDF file input for OCR (gpt-4o-mini and gpt-4o do).
@@ -35,7 +38,7 @@ function provider(): Provider | null {
   }
   if (openai) {
     return {
-      url: "https://api.openai.com/v1/chat/completions",
+      url: `${(process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/$/, "")}/chat/completions`,
       key: openai,
       model: override || process.env.OPENAI_MODEL || "gpt-4o-mini",
     };
