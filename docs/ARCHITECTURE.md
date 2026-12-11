@@ -47,6 +47,7 @@ Calendar dates are `YYYY-MM-DD` in Asia/Kolkata. Instants are ISO-8601. Energy, 
 ## Where to read next
 
 - [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md): ingestion (OCR, AI course builder), mistake tagging, the learning roadmap.
+- [ROADMAP.md](ROADMAP.md): status against the blueprint and what we build next.
 - [CHANGELOG.md](CHANGELOG.md): what changed and why.
 - [decisions/](decisions/): one short record per design choice.
 

@@ -7,6 +7,20 @@ Format: **date — title** (commit), then *Why*, *What changed*, *How to verify*
 
 ---
 
+## 2026-12-11 — Roadmap against the original blueprint
+
+**Why.** The first draft of DHIRISE was planned from a reverse-engineering
+dossier of StudyPDF. The team needs one place that says what is done, what is
+missing and in which order we build it.
+
+**What changed.** New [ROADMAP.md](ROADMAP.md): status table against the
+blueprint, build order (several files per course + concept graph first, then
+student memory + spaced review, plan updates, semantic search, personalised
+animations, launch readiness) and an identity check (landing page still uses
+the blueprint's marigold and aurora; restyle before launch).
+
+---
+
 ## 2026-12-11 — Quality system: gate, test set, Report button, numbers
 
 **Why.** Fixing AI output by looking at individual PDFs does not scale and

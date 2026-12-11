@@ -64,6 +64,7 @@ src/lib/landing-content.ts  marketing copy
 docs/ARCHITECTURE.md      how the pieces fit
 docs/AI_ARCHITECTURE.md   OCR, AI course builder, mistake tagging, roadmap
 docs/QUALITY.md           quality gate, test set, Report button, quality numbers
+docs/ROADMAP.md           status vs the blueprint and the build order
 eval/                     sample PDFs + `pnpm eval` scoring
 docs/CHANGELOG.md         what changed and why
 docs/decisions/           one record per design decision
