@@ -25,6 +25,8 @@ import {
   DAILY_MINUTES,
   EXAM_FEELINGS,
   EXTRA_CLASSES,
+  FOCUS_MINUTES,
+  STUDY_TIMES,
   GRADES,
   HOMEWORK,
   SCHOOL_UNTIL,
@@ -58,6 +60,8 @@ export const profileInputSchema = z.object({
   examFeeling: optional(EXAM_FEELINGS),
   dailyMinutes: z.number().int().refine((value) => (DAILY_MINUTES as readonly number[]).includes(value), "Pick a daily study time.").default(60),
   language: z.enum(["english", "hinglish"]).optional(),
+  studyTime: z.enum(STUDY_TIMES.map((item) => item.id) as [string, ...string[]]).nullable().optional(),
+  focusMinutes: z.number().int().refine((value) => (FOCUS_MINUTES as readonly number[]).includes(value)).optional(),
   /** true from the welcome chat's last step; false from "redo the welcome chat". */
   finished: z.boolean().optional(),
 });
@@ -70,6 +74,13 @@ function toDto(profile: StudentProfileRecord, user: UserRecord): ProfileDTO {
   const { userId, ...rest } = profile;
   void userId;
   return { ...rest, language: user.languageMode, email: user.email };
+}
+
+/** "RAJESH DAS" or "rajesh das" → "Rajesh Das". Mixed case ("McKenzie", "Raj") is left as typed. */
+export function properCase(name: string): string {
+  const trimmed = name.trim().replace(/\s+/g, " ");
+  if (trimmed !== trimmed.toUpperCase() && trimmed !== trimmed.toLowerCase()) return trimmed;
+  return trimmed.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (_, lead: string, letter: string) => lead + letter.toUpperCase());
 }
 
 export function makeStudentCode(): string {
@@ -101,6 +112,8 @@ export async function saveStudentProfile(user: UserRecord, input: unknown): Prom
   const existing = await repo.getStudentProfile(user.id);
   const now = new Date().toISOString();
   const onboardedAt = value.finished === false ? null : value.finished ? (existing?.onboardedAt ?? now) : (existing?.onboardedAt ?? null);
+  value.fullName = properCase(value.fullName);
+  value.callName = properCase(value.callName);
   const record: StudentProfileRecord = {
     userId: user.id,
     studentCode: existing?.studentCode ?? (await freshCode()),
@@ -117,6 +130,10 @@ export async function saveStudentProfile(user: UserRecord, input: unknown): Prom
     homeworkLoad: value.homeworkLoad ?? null,
     examFeeling: value.examFeeling ?? null,
     dailyMinutes: value.dailyMinutes,
+    studyTime: value.studyTime === undefined ? (existing?.studyTime ?? null) : value.studyTime,
+    focusMinutes: value.focusMinutes ?? existing?.focusMinutes ?? 25,
+    trial: existing?.trial ?? null,
+    roadmap: existing?.roadmap ?? null,
     onboardedAt,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
@@ -127,6 +144,35 @@ export async function saveStudentProfile(user: UserRecord, input: unknown): Prom
   await repo.updateUser(user.id, userPatch);
   const fresh = { ...user, ...userPatch } as UserRecord;
   return { ok: true, data: toDto(record, fresh) };
+}
+
+/** Change a few profile fields without the welcome-chat validation (planner settings). */
+export async function patchStudentProfile(userId: string, patch: Partial<Pick<StudentProfileRecord, "studyTime" | "focusMinutes" | "trial" | "roadmap" | "dailyMinutes">>): Promise<void> {
+  const repo = await getRepository();
+  const existing = await repo.getStudentProfile(userId);
+  const now = new Date().toISOString();
+  const user = await repo.getUser(userId);
+  const base: StudentProfileRecord = existing ?? {
+    userId,
+    studentCode: await freshCode(),
+    fullName: user?.name ?? "Student",
+    callName: user?.name ?? "Student",
+    grade: null,
+    board: null,
+    targetExams: [],
+    school: null,
+    hardSubjects: [],
+    struggles: [],
+    schoolUntil: null,
+    extraClasses: null,
+    homeworkLoad: null,
+    examFeeling: null,
+    dailyMinutes: 60,
+    onboardedAt: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await repo.upsertStudentProfile({ ...base, ...patch, updatedAt: now });
 }
 
 export type UsageDTO = {

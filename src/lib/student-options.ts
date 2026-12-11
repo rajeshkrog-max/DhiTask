@@ -34,6 +34,13 @@ export const SCHOOL_UNTIL = ["Till 1 pm", "Till 3 pm", "Till 5 pm", "No school, 
 export const EXTRA_CLASSES = ["None", "1–2 hours", "3–4 hours", "5+ hours"] as const;
 export const HOMEWORK = ["Light", "Okay", "Heavy"] as const;
 export const EXAM_FEELINGS = ["Calm and ready", "A little nervous", "Quite stressed", "Really scared"] as const;
+export const STUDY_TIMES = [
+  { id: "early_morning", label: "Early morning", hint: "Fresh mind, quiet house" },
+  { id: "after_school", label: "After school", hint: "Right after a snack" },
+  { id: "evening", label: "Evening", hint: "After tuition" },
+  { id: "night", label: "Night", hint: "When it's calm" },
+] as const;
+export const FOCUS_MINUTES = [15, 25, 40] as const;
 export const DAILY_MINUTES = [30, 60, 120, 180] as const;
 
 export function minutesLabel(minutes: number): string {

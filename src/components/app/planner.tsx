@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { announce, api, refreshShell } from "@/components/app/api";
-import { Icon, SolidRing, type IconName } from "@/components/app/marks";
+import { Icon, type IconName } from "@/components/app/marks";
 import { addDays, formatDayLabel, kolkataDate } from "@/lib/dates";
 
 const GOALS = [
@@ -322,40 +322,3 @@ const LOOK: Record<string, { icon: IconName; tile: string }> = {
   exam_day: { icon: "trophy", tile: "bg-fg text-sun" },
 };
 
-export function PlanList() {
-  const [plans, setPlans] = useState<{ id: string; courseId: string; courseTitle: string; status: string; percent: number; examDate: string }[] | null>(null);
-  useEffect(() => {
-    void api<NonNullable<typeof plans>>("/api/v1/plans").then(setPlans).catch(() => setPlans([]));
-  }, []);
-  return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-2 sm:px-8">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[30px] font-black tracking-tight">Study plans</h1>
-        <Link href="/app/plans/new" className="press inline-flex h-11 items-center gap-1.5 rounded-2xl bg-fg px-4 text-sm font-black text-white"><Icon name="plus" className="size-4" /> New plan</Link>
-      </div>
-      {plans && plans.length === 0 ? (
-        <div className="mt-8 rounded-[28px] border-2 border-dashed border-hairline-strong p-10 text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-sun-soft text-amber-ink"><Icon name="calendar" className="size-7" /></span>
-          <p className="mt-4 text-lg font-black">No plans yet</p>
-          <p className="mt-1 text-fg-2">Tell Dhi your exam date and daily time. It plans the rest.</p>
-          <Link href="/app/plans/new" className="press mt-5 inline-flex h-12 items-center rounded-2xl sun-key px-6 text-sm font-black text-fg">Build my first plan</Link>
-        </div>
-      ) : (
-        <ul className="mt-6 space-y-3">
-          {(plans ?? []).map((plan) => (
-            <li key={plan.id}>
-              <Link href={`/app/courses/${plan.courseId}/plan`} className="flex items-center gap-4 rounded-3xl border border-hairline bg-surface p-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(30,31,51,0.07)]">
-                <SolidRing value={plan.percent} size={56} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[17px] font-black">{plan.courseTitle}</span>
-                  <span className="mt-0.5 block text-sm font-bold capitalize text-fg-3">{plan.status} · exam {new Date(`${plan.examDate}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
-                </span>
-                <Icon name="arrow" className="size-5 text-fg-3" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}

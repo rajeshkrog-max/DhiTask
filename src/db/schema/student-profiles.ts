@@ -10,6 +10,8 @@
  */
 import { integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
+import type { RoadmapSettings, TrialSettings } from "@/db/records";
+
 import { timestamps } from "./columns";
 import { users } from "./users";
 
@@ -31,6 +33,14 @@ export const studentProfiles = pgTable("student_profiles", {
   homeworkLoad: text("homework_load"),
   examFeeling: text("exam_feeling"),
   dailyMinutes: integer("daily_minutes").notNull().default(60),
+  /** When the student likes to study (planning chat): early_morning | after_school | evening | night. */
+  studyTime: text("study_time"),
+  /** How long they can focus in one go, in minutes (15, 25 or 40). */
+  focusMinutes: integer("focus_minutes").notNull().default(25),
+  /** The current 7-day trial: { courseId, start, end }. */
+  trial: jsonb("trial").$type<TrialSettings>(),
+  /** The full roadmap's settings, kept so Dhi can rebalance it (src/server/services/roadmap.ts). */
+  roadmap: jsonb("roadmap").$type<RoadmapSettings>(),
   onboardedAt: timestamp("onboarded_at", { withTimezone: true }),
   ...timestamps(),
 });

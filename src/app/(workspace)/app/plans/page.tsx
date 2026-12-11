@@ -1,6 +1,6 @@
-/** `/app/plans` — plans on this account. */
-import { PlanList } from "@/components/app/planner";
+/** `/app/plans` — moved: the calendar is the plan now. */
+import { redirect } from "next/navigation";
 
 export default function PlansPage() {
-  return <PlanList />;
+  redirect("/app/calendar");
 }

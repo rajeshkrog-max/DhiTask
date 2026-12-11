@@ -18,7 +18,9 @@ describe("question reports", () => {
     const { getRepository } = await import("@/db");
     const { DEMO_USER_ID } = await import("@/lib/demo-ids");
     const { reportQuestion, hideReported } = await import("@/server/services/reports");
+    const { trySample } = await import("@/server/services/chapters");
     const repo = await getRepository();
+    await trySample(DEMO_USER_ID, "sample-biology-nutrition");
     const [course] = await repo.listCourses(DEMO_USER_ID);
     const concepts = await repo.listConcepts(course!.id);
     const questions = await repo.listQuestionsForConcepts(concepts.map((concept) => concept.id));

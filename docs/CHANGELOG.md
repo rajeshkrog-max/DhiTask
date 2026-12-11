@@ -7,6 +7,27 @@ Format: **date — title** (commit), then *Why*, *What changed*, *How to verify*
 
 ---
 
+## 2026-12-11 — Subjects → chapters, 7-day trial, calendar, prepared notes
+
+**Why.** The app felt like a pile of features. Students are already
+overwhelmed; the product must organise their study calmly. See
+[PRODUCT_FLOW.md](PRODUCT_FLOW.md).
+
+**What changed.**
+- New students start empty: no sample Biology course (JSON store v3 resets old local data).
+- Subjects → chapters → files. Uploads land in a subject (picked or detected) and can be added to an existing chapter; duplicate files are caught.
+- Three ready chapters to try Dhi (Physics, Chemistry, Biology; `src/server/samples/chapters.ts`, 60 hand-checked questions).
+- 7-day trial conversation (`/app/plan/start`), day-level calendar with animation (`/app/calendar`), full planner (`/app/plan/all`: exam date, rest days, weak subjects, +/− days per chapter, week-1 report), missed sessions roll forward. Nothing is locked.
+- Chapter page: micro-topic path (Learn → Flashcards → Test), strong/weak only after testing, milestone celebration.
+- Prepared notes (`/app/notes`): personal notes in the app; PDF download marked Pro.
+- Talk to Dhi (`/app/dhi`): free conversation; Learn no longer starts with a quiz.
+- Names typed in capitals are tidied. New nav: Home, Subjects, Calendar, Notes, Dhi.
+- DB: `courses.status|sample_id|prepared_at|prepared_notes`, `study_plans.kind`, `student_profiles.study_time|focus_minutes|trial|roadmap`. Run `pnpm exec drizzle-kit push` on Postgres.
+
+**How to verify.** `pnpm test` (new `roadmap.test.ts`, `study-flow.test.ts`).
+
+---
+
 ## 2026-12-11 — Welcome chat, profile page, soft UI
 
 **Why.** New students landed on a busy dashboard, Dhi knew nothing about

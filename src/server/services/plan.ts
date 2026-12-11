@@ -223,10 +223,15 @@ function percent(tasks: TaskRecord[]): number {
   return Math.round((done / countable.length) * 100);
 }
 
+/**
+ * Nothing is locked: students are not robots (docs/PRODUCT_FLOW.md). The plan
+ * suggests an order; a student may start any session. Kept as a function so
+ * callers and the API shape stay the same.
+ */
 function isLocked(task: TaskRecord, tasks: TaskRecord[]): boolean {
-  if (task.status === "done") return false;
-  const earlier = tasks.filter((item) => item.sortOrder < task.sortOrder && item.activity !== "exam_day");
-  return earlier.some((item) => item.status !== "done");
+  void task;
+  void tasks;
+  return false;
 }
 
 function publicTask(task: TaskRecord) {

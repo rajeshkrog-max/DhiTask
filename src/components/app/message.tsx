@@ -53,6 +53,16 @@ export function RichText({ body, onTerm }: { body: string; onTerm: (term: string
   );
 }
 
+/** Plain Dhi text (Talk to Dhi): **bold**, subscripts, line breaks; no term buttons. */
+export function MessageBody({ body }: { body: string }) {
+  const parts = formatChem(body.replace(/\[\[([^\]]+)\]\]/g, "$1")).split(/(\*\*[^*]+\*\*)/g);
+  return (
+    <p className="whitespace-pre-wrap break-words">
+      {parts.map((part, index) => (/^\*\*[^*]+\*\*$/.test(part) ? <b key={index}>{part.slice(2, -2)}</b> : <span key={index}>{part}</span>))}
+    </p>
+  );
+}
+
 export function CitationChips({ citations, onOpen }: { citations: Citation[]; onOpen: (citation: Citation) => void }) {
   if (citations.length === 0) return null;
   return (

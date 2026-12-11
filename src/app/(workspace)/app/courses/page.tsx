@@ -1,6 +1,6 @@
-/** `/app/courses` — course cards. */
-import { CourseList } from "@/components/app/screens";
+/** `/app/courses` — moved: chapters live inside subjects now. */
+import { redirect } from "next/navigation";
 
 export default function CoursesPage() {
-  return <CourseList />;
+  redirect("/app/subjects");
 }

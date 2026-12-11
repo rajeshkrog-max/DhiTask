@@ -1,7 +1,7 @@
 # DHIRISE product flow
 
 The student journey we build to. Every screen and feature should fit here; if
-it doesn't, it waits. Owner: Raj. Status: agreed direction, 2026-12-11.
+it doesn't, it waits. Owner: Raj. Status: phases A–E built 2026-12-11 (see CHANGELOG); F (illustrations, videos) next.
 
 ## What we sell
 
@@ -139,6 +139,7 @@ Readable in the app and downloadable.
 - **F. Illustrations, then 2-minute videos** (docs/ROADMAP.md step 5).
 
 ## Open decisions
-1. Exact time slots ("Physics 5:30–6:15 pm") or day-level tasks? *(Leaning: time slots.)*
-2. Prepared notes: in-app reader plus PDF download? *(Leaning: both.)*
-3. Can the 7-day trial start without the student's own PDF, using a sample chapter for their class?
+Decided by Raj:
+1. Day-level: the calendar shows subjects and chapters, never clock times.
+2. Notes are read in the app; PDF download is paid (Pro or one-time unlock).
+3. The trial can start on a ready sample chapter (Physics, Chemistry, Biology).

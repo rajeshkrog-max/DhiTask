@@ -29,44 +29,6 @@ type Me = {
 type Course = { id: string; title: string; examTrack: string; subject: string; classLevel?: string | null; examDate?: string; examLabel: string; solid: number; topicCount: number };
 
 
-export function CourseList() {
-  const [courses, setCourses] = useState<Course[] | null>(null);
-  useEffect(() => {
-    void api<Course[]>("/api/v1/courses").then(setCourses).catch(() => setCourses([]));
-  }, []);
-  return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-2 sm:px-8">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-[30px] font-black tracking-tight">Courses</h1>
-        <Link href="/app/upload" className="press inline-flex h-11 items-center gap-1.5 rounded-2xl bg-fg px-4 text-sm font-black text-white"><Icon name="plus" className="size-4" /> New course</Link>
-      </div>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
-        {(courses ?? []).map((course) => (
-          <li key={course.id}>
-            <Link href={`/app/courses/${course.id}`} className="group flex items-center gap-4 rounded-3xl border border-hairline bg-surface p-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(30,31,51,0.08)]">
-              <SolidRing value={course.solid} size={60} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[17px] font-black group-hover:text-indigo">{course.title}</span>
-                <span className="mt-0.5 block text-sm font-bold text-fg-3">{course.topicCount} topics · {course.examLabel}</span>
-              </span>
-              <Icon name="arrow" className="size-5 shrink-0 text-fg-3" />
-            </Link>
-          </li>
-        ))}
-        <li>
-          <Link href="/app/upload" className="flex h-full min-h-[100px] items-center gap-4 rounded-3xl border-2 border-dashed border-hairline-strong p-5 transition-colors hover:border-indigo hover:bg-indigo-soft">
-            <span className="grid size-[60px] shrink-0 place-items-center rounded-2xl bg-indigo-soft text-indigo"><Icon name="upload" className="size-6" /></span>
-            <span>
-              <span className="block text-[17px] font-black">Add a chapter</span>
-              <span className="text-sm font-bold text-fg-3">Upload a PDF to start a course</span>
-            </span>
-          </Link>
-        </li>
-      </ul>
-    </div>
-  );
-}
-
 export function ExamList() {
   const [courses, setCourses] = useState<Course[]>([]);
   useEffect(() => {

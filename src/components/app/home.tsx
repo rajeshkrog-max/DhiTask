@@ -1,26 +1,26 @@
 /**
- * Home (`/app`).
+ * Home (`/app`). Calm by design (docs/PRODUCT_FLOW.md):
  *
- * Responsibility: a calm start. A greeting by the name Dhi was told, the
- * soft upload panel in the middle, four doors (plan your study, 2-minute
- * explainer, your notes, ask Dhi), then "continue where you left off" and
- * the courses. Numbers like XP and usage live on the profile page.
+ * - Nothing planned yet: a greeting, one main card "Start my 7-day plan",
+ *   two quiet doors (My subjects, Talk to Dhi) and three ready chapters to
+ *   try Dhi on. No numbers, no sample progress.
+ * - A plan exists: "Today" with today's small sessions (each with Start),
+ *   the 7-day strip during the trial, a gentle "move missed sessions" note,
+ *   the week-1 report when the trial ends, and the doors.
  */
 "use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 
 import { announce, api } from "@/components/app/api";
-import { Icon, SolidRing, type IconName } from "@/components/app/marks";
-import { UploadPanel } from "@/components/app/upload-panel";
+import type { Calendar, CalendarItem } from "@/components/app/calendar";
+import { DhiMark, Icon, type IconName } from "@/components/app/marks";
+import { ACTIVITY_LABEL, StepIcon } from "@/components/app/ui";
 
 type Me = { user: { name: string; callName: string | null } };
-
-type Course = { id: string; title: string; examTrack: string; examDate?: string; examLabel: string; solid: number; topicCount: number };
-
-type Mission = { courseId: string; courseTitle: string; examLabel: string; topic: { id: string; title: string; solid: number } | null };
+type Sample = { id: string; subject: string; title: string; classLevel: string; blurb: string; topics: number; color: string; soft: string; emoji: string };
 
 function greeting() {
   const hour = new Date().getHours();
@@ -29,133 +29,196 @@ function greeting() {
   return "Good evening";
 }
 
-const NUDGES = [
-  "What are we learning today?",
-  "One small topic today beats ten tomorrow.",
-  "Drop a chapter and I'll turn it into a plan.",
-  "Ready when you are.",
-];
-
 export function HomeScreen() {
   const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
-  const [courses, setCourses] = useState<Course[] | null>(null);
-  const [mission, setMission] = useState<Mission | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [calendar, setCalendar] = useState<Calendar | null>(null);
+  const [samples, setSamples] = useState<Sample[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  function load() {
+    void api<Calendar>("/api/v1/calendar").then(setCalendar).catch(() => undefined);
+  }
 
   useEffect(() => {
     void api<Me>("/api/v1/me").then(setMe).catch(() => undefined);
-    void api<Course[]>("/api/v1/courses")
-      .then(async (rows) => {
-        setCourses(rows);
-        const soonest = [...rows].sort((a, b) => (a.examDate ?? "9999").localeCompare(b.examDate ?? "9999"))[0];
-        if (!soonest) return;
-        const map = await api<{ weakest: Mission["topic"] }>(`/api/v1/courses/${soonest.id}/map`);
-        setMission({ courseId: soonest.id, courseTitle: soonest.title, examLabel: soonest.examLabel, topic: map.weakest });
-      })
-      .catch(() => setCourses([]));
+    void api<Sample[]>("/api/v1/samples").then(setSamples).catch(() => undefined);
+    load();
   }, []);
 
-  async function openTopic(stage: "cards" | "chat") {
-    if (!mission?.topic) {
-      announce("Upload your notes first, so Dhi can teach from them.");
-      return;
-    }
-    if (busy) return;
-    setBusy(true);
+  async function start(item: CalendarItem) {
+    setBusy(item.taskId);
     try {
-      const opened = await api<{ sessionId: string }>("/api/v1/dhi/sessions", { method: "POST", body: JSON.stringify({ conceptId: mission.topic.id, stage }) });
-      router.push(`/app/courses/${mission.courseId}/session/${opened.sessionId}`);
+      const opened = await api<{ href: string }>(`/api/v1/tasks/${item.taskId}/open`, { method: "POST" });
+      router.push(opened.href);
     } catch (reason) {
-      announce(reason instanceof Error ? reason.message : "Could not open Dhi");
-      setBusy(false);
+      announce(reason instanceof Error ? reason.message : "Could not open it");
+      setBusy(null);
     }
   }
 
-  const nudge = NUDGES[new Date().getDate() % NUDGES.length];
+  async function trySample(id: string) {
+    setBusy(id);
+    try {
+      const tried = await api<{ id: string }>(`/api/v1/samples/${id}/try`, { method: "POST" });
+      router.push(`/app/courses/${tried.id}`);
+    } catch (reason) {
+      announce(reason instanceof Error ? reason.message : "Could not open it");
+      setBusy(null);
+    }
+  }
+
+  async function roll() {
+    await api("/api/v1/calendar/roll", { method: "POST" });
+    announce("Moved to today. Fresh start.");
+    load();
+  }
+
   const name = me?.user.callName ?? me?.user.name ?? "";
-  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+  const today = calendar ? (calendar.days.find((day) => day.date === calendar.today)?.items ?? []) : [];
+  const upcoming = calendar?.days.find((day) => day.date > calendar.today);
+  const left = today.filter((item) => item.status !== "done");
+  const planned = calendar?.hasPlan ?? false;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-9 px-4 pb-12 pt-2 sm:px-8">
-      <header className="rise-in text-center">
-        <p className="text-sm font-semibold text-fg-3">{today}</p>
-        <h1 className="mt-2 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[40px]">
+    <div className="mx-auto w-full max-w-3xl space-y-8 px-4 pb-12 pt-2 sm:px-8">
+      <header className="rise-in">
+        <p className="text-sm font-semibold text-fg-3">{new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="mt-1.5 text-[32px] font-extrabold leading-tight tracking-tight sm:text-[38px]">
           {greeting()}{name ? `, ${name}` : ""}
         </h1>
-        <p className="mt-2 text-[16px] font-medium text-fg-2">{nudge}</p>
+        <p className="mt-1.5 text-[16px] font-medium text-fg-2">
+          {!calendar ? " " : !planned ? "Let's make studying feel lighter, one small step at a time." : left.length === 0 && today.length > 0 ? "Today's done. Proud of you. Rest well." : left.length > 0 ? `${left.length} small session${left.length === 1 ? "" : "s"} today. Let's go.` : "Nothing planned today. A free day is part of the plan."}
+        </p>
       </header>
 
-      <section aria-label="Upload notes" className="rise-in mx-auto max-w-2xl" style={{ animationDelay: "60ms" }}>
-        <UploadPanel compact />
-      </section>
-
-      <section aria-label="What do you want to do?" className="rise-in grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-5" style={{ animationDelay: "120ms" }}>
-        <Door icon="calendar" title="Plan your study" sub="A day-by-day plan to your exam" href="/app/plans/new" />
-        <Door icon="video" title="Explain in 2 min" sub="Short video on any topic" soon onClick={() => announce("2-minute explainer videos are coming next.")} />
-        <Door icon="book" title="Your notes" sub={courses ? `${courses.length} course${courses.length === 1 ? "" : "s"}` : "Your courses"} href="/app/courses" />
-        <Door icon="chat" title="Ask Dhi" sub={mission?.topic ? `About ${mission.topic.title}` : "Doubts from your notes"} onClick={() => void openTopic("chat")} />
-      </section>
-
-      {mission?.topic ? (
-        <section aria-labelledby="continue-title" className="rise-in" style={{ animationDelay: "180ms" }}>
-          <h2 id="continue-title" className="mb-3 text-lg font-extrabold">Pick up where you left off</h2>
-          <div className="neu flex flex-col gap-5 rounded-[28px] p-5 sm:flex-row sm:items-center sm:p-6">
-            <span className="neu-in grid size-[76px] shrink-0 place-items-center rounded-full">
-              <SolidRing value={mission.topic.solid} size={60} />
+      {!calendar ? (
+        <div className="neu h-56 animate-pulse rounded-[32px]" />
+      ) : !planned ? (
+        <>
+          <section className="rise-in neu relative overflow-hidden rounded-[32px] p-7 sm:p-9" style={{ animationDelay: "60ms" }}>
+            <span className="inline-flex items-center gap-2 rounded-full bg-sun-soft px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide text-amber-ink">
+              <Icon name="spark" className="size-3.5" /> Start here
             </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-sun-deep">Your weakest topic</p>
-              <h3 className="mt-1 text-[20px] font-extrabold leading-snug">{mission.topic.title}</h3>
-              <p className="mt-0.5 truncate text-sm font-medium text-fg-3">{mission.courseTitle} · {mission.examLabel}</p>
-            </div>
-            <button type="button" disabled={busy} onClick={() => void openTopic("cards")} className="sun-key inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-2xl px-6 text-[15px] font-extrabold disabled:opacity-60">
-              <Icon name="play" className="size-4" /> {busy ? "Opening…" : "Start"}
-            </button>
-          </div>
-        </section>
-      ) : null}
+            <h2 className="mt-4 max-w-md text-[26px] font-extrabold leading-tight tracking-tight sm:text-[30px]">7 days with Dhi, one subject</h2>
+            <p className="mt-2 max-w-md text-[15px] leading-relaxed text-fg-2">Small daily sessions, a test at the end of the week, and Dhi learns how you study. Then we plan the rest together.</p>
+            <Link href="/app/plan/start" className="sun-key mt-6 inline-flex h-14 items-center gap-2 rounded-2xl px-7 text-base font-extrabold">
+              Start my 7-day plan <Icon name="arrow" className="size-5" />
+            </Link>
+            <span className="float-soft absolute -right-4 -top-2 hidden sm:block">
+              <span className="neu grid size-36 place-items-center rounded-[40px]">
+                <DhiMark className="size-24" />
+              </span>
+            </span>
+          </section>
 
-      {courses && courses.length > 0 ? (
-        <section aria-labelledby="courses-title" className="space-y-3">
-          <div className="flex items-baseline justify-between">
-            <h2 id="courses-title" className="text-lg font-extrabold">Your courses</h2>
-            <Link href="/app/courses" className="text-sm font-bold text-indigo">See all</Link>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {courses.slice(0, 4).map((course) => (
-              <Link key={course.id} href={`/app/courses/${course.id}`} className="neu group flex items-center gap-4 rounded-[24px] p-4 transition-transform hover:-translate-y-0.5">
-                <SolidRing value={course.solid} size={52} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-extrabold group-hover:text-indigo">{course.title}</span>
-                  <span className="mt-0.5 block truncate text-sm font-medium text-fg-3">{course.examTrack.toUpperCase()} · {course.topicCount} topics · {course.examLabel}</span>
+          <section aria-label="More" className="rise-in grid grid-cols-2 gap-4" style={{ animationDelay: "120ms" }}>
+            <Door icon="book" title="My subjects" sub="Keep every chapter's notes in its place" href="/app/subjects" />
+            <Door icon="chat" title="Talk to Dhi" sub="Doubts, stress, or just where to begin" href="/app/dhi" />
+          </section>
+
+          {samples.length > 0 ? (
+            <section aria-labelledby="try-title" className="rise-in space-y-3" style={{ animationDelay: "180ms" }}>
+              <div>
+                <h2 id="try-title" className="text-lg font-extrabold">No notes handy? Try Dhi on a ready chapter</h2>
+                <p className="text-sm text-fg-3">See how Dhi teaches before you upload anything.</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {samples.map((sample) => (
+                  <button key={sample.id} type="button" disabled={busy === sample.id} onClick={() => void trySample(sample.id)} className="neu-key flex flex-col items-start rounded-[26px] p-5 text-left disabled:opacity-60">
+                    <span className="grid size-11 place-items-center rounded-2xl text-base font-extrabold" style={{ background: sample.soft, color: sample.color }}>{sample.emoji}</span>
+                    <span className="mt-3 text-xs font-bold uppercase tracking-wider" style={{ color: sample.color }}>{sample.subject} · {sample.classLevel}</span>
+                    <span className="mt-1 text-[16px] font-extrabold leading-snug">{sample.title}</span>
+                    <span className="mt-1.5 text-[13px] leading-snug text-fg-3">{busy === sample.id ? "Opening…" : sample.blurb}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </>
+      ) : (
+        <>
+          {calendar.trial?.finished ? (
+            <Link href="/app/plan/all" className="rise-in neu-key flex items-center gap-4 rounded-[28px] p-5">
+              <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-[#ffd56b] to-[#f5a91f]"><Icon name="trophy" className="size-7 text-[#3a2a05]" /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-lg font-extrabold">Your first week is done</span>
+                <span className="block text-sm text-fg-2">See what Dhi learned about you, then plan all your subjects.</span>
+              </span>
+              <Icon name="arrow" className="size-5 text-fg-3" />
+            </Link>
+          ) : null}
+
+          <section aria-labelledby="today-title" className="rise-in neu rounded-[32px] p-5 sm:p-7" style={{ animationDelay: "60ms" }}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 id="today-title" className="text-xl font-extrabold">Today</h2>
+              {calendar.trial && !calendar.trial.finished ? (
+                <span className="flex items-center gap-2 text-sm font-bold text-fg-3">
+                  Day {calendar.trial.day} of 7
+                  <span className="flex gap-1">
+                    {Array.from({ length: 7 }, (_, index) => (
+                      <span key={index} className={`size-2.5 rounded-full ${index < calendar.trial!.day ? "bg-sun" : "neu-in-sm"}`} />
+                    ))}
+                  </span>
                 </span>
-                <Icon name="arrow" className="size-5 shrink-0 text-fg-3" />
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
+              ) : calendar.roadmap ? (
+                <span className="text-sm font-bold text-fg-3">{calendar.roadmap.daysLeft} days {calendar.roadmap.mode === "exam" ? "to your exam" : "left in this plan"}</span>
+              ) : null}
+            </div>
+            {today.length === 0 ? (
+              <p className="mt-4 rounded-2xl bg-chip px-4 py-4 text-[15px] font-semibold text-fg-3">
+                Free day. {upcoming ? `Next up ${new Date(`${upcoming.date}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" })}: ${upcoming.items[0]?.title.replace(/^[^·]+·\s*/, "")}.` : ""}
+              </p>
+            ) : (
+              <ul className="mt-5 space-y-3">
+                {today.map((item, index) => (
+                  <li key={item.taskId} className="msg-in" style={{ animationDelay: `${index * 60}ms` }}>
+                    <div className={`flex items-center gap-4 rounded-2xl p-3.5 ${item.status === "done" ? "neu-in-sm" : "neu-sm"}`}>
+                      <span className="grid size-12 shrink-0 place-items-center rounded-2xl" style={{ background: item.soft, color: item.color }}>
+                        {item.status === "done" ? <Icon name="tick" className="star-pop size-5" /> : <StepIcon step={item.activity === "flashcards" ? "cards" : item.activity === "quiz" ? "test" : item.activity === "learn" ? "learn" : "exam"} />}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className={`block truncate font-extrabold ${item.status === "done" ? "text-fg-3 line-through decoration-2" : ""}`}>{item.title.replace(/^[^·]+·\s*/, "")}</span>
+                        <span className="block truncate text-sm font-medium text-fg-3">{ACTIVITY_LABEL[item.activity]} · {item.subject} · {item.durationMin} min</span>
+                      </span>
+                      {item.status !== "done" ? (
+                        <button type="button" disabled={busy === item.taskId} onClick={() => void start(item)} className={`${left[0]?.taskId === item.taskId ? "sun-key" : "neu-key"} h-11 shrink-0 rounded-xl px-5 text-sm font-extrabold disabled:opacity-50`}>
+                          {busy === item.taskId ? "…" : "Start"}
+                        </button>
+                      ) : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {calendar.missed > 0 ? (
+              <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl bg-sun-soft/70 px-4 py-3">
+                <p className="min-w-0 flex-1 text-sm font-semibold text-amber-ink">{calendar.missed} session{calendar.missed === 1 ? "" : "s"} from earlier are waiting. No stress, we&apos;ll shift them.</p>
+                <button type="button" onClick={() => void roll()} className="neu-key h-9 rounded-xl px-3.5 text-xs font-extrabold">Move to today</button>
+              </div>
+            ) : null}
+          </section>
+
+          <section aria-label="More" className="rise-in grid grid-cols-2 gap-4 sm:grid-cols-4" style={{ animationDelay: "120ms" }}>
+            <Door icon="calendar" title="My calendar" sub="The whole plan" href="/app/calendar" />
+            <Door icon="book" title="My subjects" sub="Chapters & notes" href="/app/subjects" />
+            <Door icon="page" title="Prepared notes" sub="Your finished chapters" href="/app/notes" />
+            <Door icon="chat" title="Talk to Dhi" sub="Doubts or stress" href="/app/dhi" />
+          </section>
+        </>
+      )}
     </div>
   );
 }
 
-function Door({ icon, title, sub, href, onClick, soon }: { icon: IconName; title: string; sub: string; href?: string; onClick?: () => void; soon?: boolean }) {
-  const body: ReactNode = (
-    <>
-      <span className="neu-in-sm grid size-14 place-items-center rounded-[20px] text-fg-2 transition-colors group-hover:text-sun-deep">
-        <Icon name={icon} className="size-6" />
+function Door({ icon, title, sub, href }: { icon: IconName; title: string; sub: string; href: string }) {
+  return (
+    <Link href={href} className="neu-key group flex min-h-[150px] flex-col items-start rounded-[28px] p-5">
+      <span className="neu-in-sm grid size-12 place-items-center rounded-[18px] text-fg-2 transition-colors group-hover:text-sun-deep">
+        <Icon name={icon} className="size-5" />
       </span>
       <span className="mt-4 block text-[16px] font-extrabold leading-tight">{title}</span>
       <span className="mt-1 block text-[13px] font-medium leading-snug text-fg-3">{sub}</span>
-      {soon ? <span className="absolute right-4 top-4 rounded-full bg-sun-soft px-2 py-0.5 text-[11px] font-bold text-amber-ink">Soon</span> : null}
-    </>
-  );
-  const className = "neu-key group relative flex min-h-[168px] flex-col items-start rounded-[28px] p-5 text-left";
-  return href ? (
-    <Link href={href} className={className}>{body}</Link>
-  ) : (
-    <button type="button" onClick={onClick} className={className}>{body}</button>
+    </Link>
   );
 }
-

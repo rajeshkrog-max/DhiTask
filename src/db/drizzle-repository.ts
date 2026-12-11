@@ -137,6 +137,7 @@ export class DrizzleRepository implements DhiriseRepository {
       .update(courses)
       .set({
         ...patch,
+        preparedAt: patch.preparedAt === undefined ? undefined : patch.preparedAt ? at(patch.preparedAt) : null,
         createdAt: patch.createdAt ? at(patch.createdAt) : undefined,
         updatedAt: patch.updatedAt ? at(patch.updatedAt) : undefined,
       })
@@ -545,11 +546,24 @@ function userPatch(patch: Partial<UserRecord>) {
 }
 
 function courseRecord(row: typeof courses.$inferSelect): CourseRecord {
-  return { ...row, examDate: day(row.examDate), createdAt: iso(row.createdAt) ?? "", updatedAt: iso(row.updatedAt) ?? "" };
+  return {
+    ...row,
+    status: row.status as CourseRecord["status"],
+    examDate: day(row.examDate),
+    preparedAt: iso(row.preparedAt),
+    createdAt: iso(row.createdAt) ?? "",
+    updatedAt: iso(row.updatedAt) ?? "",
+  };
 }
 
 function courseValues(course: CourseRecord) {
-  return { ...course, createdAt: at(course.createdAt), updatedAt: at(course.updatedAt) };
+  return {
+    ...course,
+    status: course.status ?? "active",
+    preparedAt: course.preparedAt ? at(course.preparedAt) : null,
+    createdAt: at(course.createdAt),
+    updatedAt: at(course.updatedAt),
+  };
 }
 
 function documentRecord(row: typeof documents.$inferSelect): DocumentRecord {
@@ -640,11 +654,11 @@ function energyValues(event: EnergyEventRecord) {
 }
 
 function planRecord(row: typeof studyPlans.$inferSelect): PlanRecord {
-  return { ...row, examDate: day(row.examDate), createdAt: iso(row.createdAt) ?? "", updatedAt: iso(row.updatedAt) ?? "" };
+  return { ...row, kind: row.kind as PlanRecord["kind"], examDate: day(row.examDate), createdAt: iso(row.createdAt) ?? "", updatedAt: iso(row.updatedAt) ?? "" };
 }
 
 function planValues(plan: PlanRecord) {
-  return { ...plan, createdAt: at(plan.createdAt), updatedAt: at(plan.updatedAt) };
+  return { ...plan, kind: plan.kind ?? "chapter", createdAt: at(plan.createdAt), updatedAt: at(plan.updatedAt) };
 }
 
 function planPatch(patch: Partial<PlanRecord>) {

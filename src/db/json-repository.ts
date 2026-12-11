@@ -24,7 +24,8 @@ import type { DhiriseRepository, InsertResult } from "@/db/repository";
 import type { StoreData } from "@/db/records";
 import { createSeedStore } from "@/db/seed";
 
-const FILE_VERSION = 2;
+/** 3: subjects → chapters, empty first boot (docs/PRODUCT_FLOW.md). Older files are replaced. */
+const FILE_VERSION = 3;
 
 type FileShape = { version: number; store: StoreData };
 

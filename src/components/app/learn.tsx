@@ -1,9 +1,11 @@
 /**
- * Learn with Dhi — three stages.
+ * Learn with Dhi — read, then talk.
  *
  * 1. Concept cards ("What you need to know", "This belongs here too").
- * 2. Five-question warm-up with instant green/red feedback.
- * 3. Socratic chat. Orange `[[term]]` buttons open Ask / Explain. Citation
+ * 2. Dhi teaches in chat. There is no quiz before teaching
+ *    (docs/PRODUCT_FLOW.md); testing is its own step on the chapter page.
+ *    The warm-up stage stays in the API for old sessions only.
+ * Chat: Orange `[[term]]` buttons open Ask / Explain. Citation
  *    chips open the source viewer on the cited page. Done marks the plan
  *    session complete.
  *
@@ -132,9 +134,9 @@ export function LearnSession({ courseId, sessionId }: { courseId: string; sessio
     if (sent.current) return;
     sent.current = true;
     const prompt = params.get("q");
-    const text = prompt || `In the warm-up I got ${data.warmup.correct} of ${data.warmup.total} right. Walk me through the key ideas from my files and check my understanding as we go.`;
-    const warmup = prompt ? null : { correct: data.warmup.correct, total: Math.max(1, data.warmup.total) };
-    void send(text, warmup);
+    // No quiz before teaching (docs/PRODUCT_FLOW.md): Dhi starts by explaining.
+    const text = prompt || "Teach me this topic step by step from my notes, in simple words, with an everyday example. Check that I understood before moving on.";
+    void send(text, null);
     // send closes over the first chat snapshot on purpose
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data?.stage, data?.sessionId, summary]);
@@ -198,8 +200,7 @@ export function LearnSession({ courseId, sessionId }: { courseId: string; sessio
   const warmupQuestion = feedback ? lockedQuestion : data.warmup.next;
   const steps = [
     { id: "cards", label: "Read" },
-    { id: "warmup", label: "Warm-up" },
-    { id: "chat", label: "Learn" },
+    { id: "chat", label: "Learn with Dhi" },
   ];
   const stepIndex = Math.max(0, steps.findIndex((step) => step.id === data.stage));
   const lastDhi = [...data.messages].reverse().find((message) => message.role === "dhi");
@@ -293,13 +294,13 @@ export function LearnSession({ courseId, sessionId }: { courseId: string; sessio
             ) : null}
             <button
               type="button"
-              className="press mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-fg text-base font-black text-white shadow-[0_4px_0_#000] transition-transform hover:-translate-y-0.5"
+              className="sun-key mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-extrabold"
               onClick={() => {
                 if (cardIndex < data.cards.length - 1) setCardIndex((value) => value + 1);
-                else void api(`/api/v1/dhi/sessions/${sessionId}/stage`, { method: "POST", body: JSON.stringify({ stage: "warmup" }) }).then(() => reload());
+                else void api(`/api/v1/dhi/sessions/${sessionId}/stage`, { method: "POST", body: JSON.stringify({ stage: "chat" }) }).then(() => reload());
               }}
             >
-              {cardIndex < data.cards.length - 1 ? "Continue" : "Start warm-up"} <Icon name="arrow" className="size-5" />
+              {cardIndex < data.cards.length - 1 ? "Continue" : "Learn it with Dhi"} <Icon name="arrow" className="size-5" />
             </button>
           </section>
         </main>

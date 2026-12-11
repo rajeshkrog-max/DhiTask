@@ -41,6 +41,44 @@ export type CourseRecord = {
   examDate: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * In the app a course is a **chapter** inside a subject (`subject`).
+   * planned = typed in while planning, no notes yet; active = has notes;
+   * prepared = every step done, personal notes written. Absent = active.
+   */
+  status?: ChapterStatus;
+  /** Set when the chapter was copied from a ready sample (src/server/samples). */
+  sampleId?: string | null;
+  preparedAt?: string | null;
+  /** The student's personal chapter notes (docs/PRODUCT_FLOW.md §7). */
+  preparedNotes?: PreparedNotes | null;
+};
+
+export type ChapterStatus = "planned" | "active" | "prepared";
+
+export type PreparedNotesSection = {
+  conceptId: string;
+  title: string;
+  /** The idea in plain words, as Dhi would explain it to this student. */
+  simple: string;
+  keyPoints: string[];
+  terms: { term: string; meaning: string }[];
+  /** Mistakes this student made, with the fix. Empty when none. */
+  mixUps: { wrong: string; fix: string }[];
+  memoryHook: string | null;
+  page: number | null;
+};
+
+export type PreparedNotes = {
+  version: 1;
+  builtWith: "ai" | "rules";
+  intro: string;
+  sections: PreparedNotesSection[];
+  /** One-page revision sheet: the lines to read the night before. */
+  revision: string[];
+  /** Questions this student got wrong, kept for one more try. */
+  practice: { prompt: string; answer: string; explanation: string }[];
+  createdAt: string;
 };
 
 export type DocumentRecord = {
@@ -153,6 +191,8 @@ export type PlanRecord = {
   examDate: string;
   status: "draft" | "active" | "completed";
   dailyMinutes: number;
+  /** trial = the 7-day plan; chapter = one chapter of the full roadmap. Absent = chapter. */
+  kind?: "trial" | "chapter";
   totalTasks: number;
   completedTasks: number;
   createdAt: string;
@@ -299,9 +339,25 @@ export type StudentProfileRecord = {
   homeworkLoad: string | null;
   examFeeling: string | null;
   dailyMinutes: number;
+  studyTime?: string | null;
+  focusMinutes?: number;
+  trial?: TrialSettings | null;
+  roadmap?: RoadmapSettings | null;
   onboardedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type TrialSettings = { courseId: string; start: string; end: string };
+
+export type RoadmapSettings = {
+  mode: "exam" | "days";
+  start: string;
+  /** Exclusive end: the exam date, or the day after the last planned day. */
+  end: string;
+  restWeekdays: number[];
+  chapters: { id: string; weak: boolean; days: number | null }[];
+  createdAt: string;
 };
 
 export type StoreData = {

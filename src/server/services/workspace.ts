@@ -1,105 +1,25 @@
 /**
- * Workspace reads: who is signed in, the course map, mastery, energy.
- *
- * `prepareWorkspace` also drops the demo PDF into storage and builds the
- * seeded study plan once, using the same scheduler as the wizard and without
- * spending energy. Later calls see the rows and do nothing.
+ * Workspace reads: who is signed in, the chapter map, mastery, energy.
  */
 import "server-only";
 
-import { randomUUID } from "node:crypto";
 
 import { getRepository, isDatabaseConfigured } from "@/db";
 import type { DhiriseRepository } from "@/db/repository";
 import type { UserRecord } from "@/db/records";
-import { DEMO_COURSE_ID, DEMO_STORAGE_KEY } from "@/lib/demo-ids";
 import { daysBetween, daysUntilLabel, kolkataDate, kolkataDateFromInstant, kolkataDayBounds } from "@/lib/dates";
 import { isBetterAuthConfigured } from "@/server/auth/better-auth";
 import { getCurrentUser } from "@/server/auth/session";
 import { courseSolid, decayScore, solidPercent } from "@/server/mastery/math";
 import { ENERGY_LIMITS, PRO_ANSWER_LIMITS, quotaRemaining } from "@/server/quota/energy";
 import { computeStreak, levelFromXp } from "@/server/quota/xp";
-import { buildSchedule } from "@/server/planner/schedule";
 import { fail, type ServiceResult } from "@/server/http";
-import { getStorage } from "@/storage";
-import { buildTextPdf } from "@/storage/minimal-pdf";
-import { DEMO_PAGE_TEXT } from "@/db/seed";
 
 const DAY_MS = 86_400_000;
 
-let prepareChain: Promise<void> = Promise.resolve();
-
-export function prepareWorkspace(): Promise<DhiriseRepository> {
-  const run = prepareChain.then(() => prepareWorkspaceOnce());
-  prepareChain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
-}
-
-async function prepareWorkspaceOnce(): Promise<DhiriseRepository> {
-  const repo = await getRepository();
-  const storage = getStorage();
-  const existing = await storage.get(DEMO_STORAGE_KEY);
-  if (!existing) {
-    const pdf = buildTextPdf(DEMO_PAGE_TEXT.map((page) => page.text));
-    await storage.put(DEMO_STORAGE_KEY, pdf, "application/pdf");
-  }
-  const plan = await repo.getActivePlanForCourse(DEMO_COURSE_ID);
-  if (!plan) {
-    const course = await repo.getCourse(DEMO_COURSE_ID);
-    const user = await repo.getUser(course?.userId ?? "");
-    if (course && user) {
-      const today = kolkataDate();
-      const sessions = buildSchedule({
-        examDate: course.examDate,
-        today,
-        dailyMinutes: 60,
-        activeWeekdays: [1, 2, 3, 4, 5, 6],
-        topics: (await visibleTopics(repo, user.id, course.id)).map((topic) => ({
-          id: topic.id,
-          title: topic.title,
-          solid: topic.solidScore,
-        })),
-        goal: "final_exam",
-      });
-      const now = new Date().toISOString();
-      const planId = randomUUID();
-      const tasks = sessions.map((session) => ({
-        id: randomUUID(),
-        planId,
-        conceptId: session.conceptId,
-        scheduledOn: session.scheduledOn,
-        title: session.title,
-        activity: session.activity,
-        durationMin: session.durationMin,
-        status: "planned" as const,
-        sortOrder: session.sortOrder,
-        completedAt: null,
-        createdAt: now,
-      }));
-      const countable = tasks.filter((task) => task.activity !== "exam_day");
-      await repo.insertPlan(
-        {
-          id: planId,
-          userId: user.id,
-          courseId: course.id,
-          title: "Biology study plan",
-          goal: "final_exam",
-          examDate: course.examDate,
-          status: "active",
-          dailyMinutes: 60,
-          totalTasks: countable.length,
-          completedTasks: 0,
-          createdAt: now,
-          updatedAt: now,
-        },
-        tasks,
-      );
-    }
-  }
-  return repo;
+/** Opens the repository (first boot creates the store). Kept as one entry point for older callers. */
+export async function prepareWorkspace(): Promise<DhiriseRepository> {
+  return getRepository();
 }
 
 async function visibleTopics(repo: DhiriseRepository, userId: string, courseId: string) {

@@ -71,8 +71,13 @@ describe("student profile", () => {
     expect(after.ok && after.data.onboarded).toBe(true);
     expect(after.ok && after.data.user.callName).toBe("Aaru");
     expect(after.ok && after.data.user.name).toBe("Aarav Sharma");
+    // Names typed in capitals are tidied.
+    const shouty = await saveStudentProfile((await repo.getUser(DEMO_USER_ID))!, { ...answers, fullName: "RAJESH DAS", callName: "raj" });
+    expect(shouty.ok && shouty.data.fullName).toBe("Rajesh Das");
+    expect(shouty.ok && shouty.data.callName).toBe("Raj");
 
     // A settings edit (no `finished`) keeps the ID and the onboarded flag.
+    await saveStudentProfile((await repo.getUser(DEMO_USER_ID))!, answers);
     const edited = await saveStudentProfile((await repo.getUser(DEMO_USER_ID))!, { ...answers, finished: undefined, dailyMinutes: 30 });
     expect(edited.ok && edited.data.studentCode).toBe(code);
     expect(edited.ok && edited.data.onboardedAt).not.toBeNull();
@@ -123,7 +128,7 @@ describe("student profile", () => {
     if (!usage.ok) throw new Error("usage failed");
     expect(usage.data.week).toHaveLength(7);
     expect(usage.data.today.energy.limit).toBeGreaterThan(0);
-    expect(usage.data.courses).toBeGreaterThan(0);
+    expect(usage.data.courses).toBe(0);
     expect(usage.data.week[6]!.date > usage.data.week[0]!.date).toBe(true);
   });
 });

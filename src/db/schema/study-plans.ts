@@ -29,6 +29,8 @@ export const studyPlans = pgTable(
     examDate: date("exam_date").notNull(),
     dailyMinutes: integer("daily_minutes").notNull().default(60),
     status: planStatusEnum("status").notNull().default("draft"),
+    /** trial (7 days, one chapter) | chapter (one chapter of a full roadmap). Replaced plans go back to draft. */
+    kind: text("kind").notNull().default("chapter"),
     totalTasks: integer("total_tasks").notNull().default(0),
     completedTasks: integer("completed_tasks").notNull().default(0),
     ...timestamps(),

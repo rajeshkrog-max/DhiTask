@@ -29,14 +29,16 @@ type Me = {
 
 const NAV: { href: string; label: string; short: string; icon: IconName }[] = [
   { href: "/app", label: "Home", short: "Home", icon: "home" },
-  { href: "/app/courses", label: "Courses", short: "Courses", icon: "book" },
-  { href: "/app/plans", label: "Study plan", short: "Plan", icon: "calendar" },
-  { href: "/app/exams", label: "Practice exams", short: "Exams", icon: "check" },
-  { href: "/app/leaderboard", label: "League", short: "League", icon: "trophy" },
+  { href: "/app/subjects", label: "My subjects", short: "Subjects", icon: "book" },
+  { href: "/app/calendar", label: "My calendar", short: "Calendar", icon: "calendar" },
+  { href: "/app/notes", label: "Prepared notes", short: "Notes", icon: "page" },
+  { href: "/app/dhi", label: "Talk to Dhi", short: "Dhi", icon: "chat" },
 ];
 
 function active(pathname: string, href: string) {
   if (href === "/app") return pathname === "/app";
+  if (href === "/app/subjects" && pathname.startsWith("/app/courses/")) return true;
+  if (href === "/app/calendar" && pathname.startsWith("/app/plan/")) return true;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -44,7 +46,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const welcome = pathname === "/app/welcome";
-  const focus = welcome || /\/probe$/.test(pathname) || /\/session\//.test(pathname) || pathname.startsWith("/app/artifacts/");
+  const focus = welcome || pathname === "/app/plan/start" || /\/probe$/.test(pathname) || /\/session\//.test(pathname) || pathname.startsWith("/app/artifacts/");
   const [me, setMe] = useState<Me | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
