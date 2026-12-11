@@ -163,3 +163,32 @@ describe("upload pipeline", () => {
     if (result.ok) expect(result.data.builtWith).toBe("rules");
   });
 });
+
+describe("topic split safety net", () => {
+  afterEach(() => {
+    delete process.env.OPENAI_API_KEY;
+    vi.unstubAllGlobals();
+  });
+
+  it("asks again when short notes come back as a single topic", async () => {
+    process.env.OPENAI_API_KEY = "test-key";
+    const topic = (title: string) => ({ ...goodTopic, title, pageStart: 1, pageEnd: 2, questions: goodTopic.questions.slice(0, 1).map((q) => ({ ...q, sourcePage: 1 })) });
+    const bodies: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init: RequestInit) => {
+        bodies.push(String(init.body));
+        return bodies.length === 1
+          ? reply({ course: { title: "Photosynthesis", subject: "Biology" }, topics: [topic("Photosynthesis Overview")] })
+          : reply({ course: null, topics: [topic("Overview"), topic("Light Reactions"), topic("Calvin Cycle")] });
+      }),
+    );
+    const { buildCourseWithAi } = await import("@/server/ai/course-builder");
+    const pages = [{ page: 1, text: "a".repeat(1350) }, { page: 2, text: "b".repeat(1350) }];
+    const built = await buildCourseWithAi(pages, "neet");
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]).toContain("at least 3 topics");
+    expect(built?.topics.map((item) => item.title)).toEqual(["Overview", "Light Reactions", "Calvin Cycle"]);
+    expect(built?.title).toBe("Photosynthesis");
+  });
+});

@@ -7,6 +7,24 @@ Format: **date — title** (commit), then *Why*, *What changed*, *How to verify*
 
 ---
 
+## 2026-12-11 — AI builder: split notes into proper topics
+
+**Why.** First real test (2-page photosynthesis notes) produced a single topic,
+"Photosynthesis Overview". One topic makes progress, "study next" and the plan useless.
+
+**What changed.**
+- Prompt: one topic per distinct process or idea; short notes usually 3-5
+  topics, a chapter 6-12; merge only true duplicates.
+- Safety net in `course-builder.ts`: for a single-batch upload, if the model
+  returns fewer topics than expected (about one per 900 characters, max 5),
+  ask once more with the expected count and keep the better split.
+- Course page copy: "across this topic" instead of "across all 1 topics".
+
+**How to verify.** `pnpm test` ("topic split safety net"). Upload the same
+notes again: expect 3-4 topics.
+
+---
+
 ## 2026-12-11 — AI course builder, handwriting OCR and mistake tagging
 
 **Why.** With an AI key the chat was smart, but courses were still built by

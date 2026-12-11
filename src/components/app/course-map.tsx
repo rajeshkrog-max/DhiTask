@@ -219,7 +219,7 @@ export function CourseMap({ courseId }: { courseId: string }) {
           <section className="flex flex-wrap items-center gap-4 rounded-3xl bg-indigo-soft p-5">
             <div className="min-w-0 flex-1 basis-60">
               <h2 className="text-[17px] font-black">Ready to test yourself?</h2>
-              <p className="mt-0.5 text-sm text-fg-2">A mock exam across all {data.topics.length} topics, graded instantly.</p>
+              <p className="mt-0.5 text-sm text-fg-2">A mock exam across {data.topics.length === 1 ? "this topic" : `all ${data.topics.length} topics`}, graded instantly.</p>
             </div>
             <Link href={`/app/courses/${courseId}/exam`} className="press inline-flex h-11 items-center rounded-2xl bg-indigo px-5 text-sm font-black text-white transition-colors hover:bg-indigo-deep">Start mock exam</Link>
           </section>

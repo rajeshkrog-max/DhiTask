@@ -44,7 +44,9 @@ Return JSON only, in this shape:
    "questions":[{"format":"mcq","prompt":"...","choices":["...","...","...","..."],"answerIndex":0,"explanation":"...","sourcePage":1,"choiceNotes":[null,"...","...","..."]}]}]}
 
 TOPICS
-- Group by meaning, not by every heading. A topic is one idea a student can learn in 15-30 minutes. Merge "X" with "X - step by step", "X (contd.)" and tables about X.
+- One topic per distinct process, stage or idea a student can learn in 15-30 minutes (e.g. "Light reactions" and "Calvin cycle" are two topics, not one).
+- Merge only true duplicates: "X" with "X - step by step", "X (contd.)" and tables about X.
+- Short notes of 1-3 pages usually give 3-5 topics; a full chapter gives 6-12. Never put everything into one topic unless the material truly covers a single idea.
 - Skip non-study content: covers, index, preface, author details, advertisements, answer-key pages.
 - title: 2-6 words, as a textbook would name it. summary: 2-4 simple sentences using only facts from the pages.
 - pageStart/pageEnd: the page numbers shown as "=== Page N ===".
@@ -120,7 +122,38 @@ export async function buildCourseWithAi(pages: PageText[], examTrack: string): P
   });
 
   if (!anyReply) return null;
-  const topics = mergeTopics(parsed);
+  let topics = mergeTopics(parsed);
   if (topics.length === 0) return null;
+
+  // Safety net: a model sometimes lumps short notes into one topic. For a single-batch
+  // upload with clearly more material than one idea, ask once more with the expected count.
+  const expected = expectedTopics(usable);
+  if (batches.length === 1 && topics.length < expected) {
+    const batch = batches[0]!;
+    const range = { min: batch[0]!.page, max: batch[batch.length - 1]!.page };
+    const body = batch.map((page) => `=== Page ${page.page} ===\n${page.text}`).join("\n\n");
+    try {
+      const retry = await callJson({
+        system: systemPrompt(examTrack),
+        parts: [
+          {
+            type: "text",
+            text: `Pages ${range.min}-${range.max} of ${pages.length}. Split this material into at least ${expected} topics, one per distinct process or idea.\n\n${body}`,
+          },
+        ],
+        maxTokens: 9000,
+      });
+      const split = mergeTopics([parseBatch(retry, range)]);
+      if (split.length > topics.length) topics = split;
+    } catch {
+      /* keep the first result */
+    }
+  }
   return { title, subject, topics };
+}
+
+/** Rough topic count to expect: about one per 900 characters (a short-notes section), at most 5 for one batch. Tiny notes expect 1. */
+export function expectedTopics(pages: PageText[]): number {
+  const chars = pages.reduce((sum, page) => sum + page.text.trim().length, 0);
+  return Math.max(1, Math.min(5, Math.round(chars / 900)));
 }

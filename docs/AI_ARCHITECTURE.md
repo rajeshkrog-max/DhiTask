@@ -62,7 +62,8 @@ PDF upload  (POST /api/v1/documents/upload → src/server/services/upload.ts)
 
 ### Prompt design (`course-builder.ts → systemPrompt`)
 
-- Topics by meaning, not by every heading ("X" + "X – step by step" + its table = one topic).
+- One topic per distinct process or idea; merge only true duplicates ("X" + "X – step by step" + its table = one topic).
+- Short notes usually give 3–5 topics, a chapter 6–12. If a single-batch upload comes back with fewer topics than expected (about one per 900 characters, max 5), the builder asks once more with that count (`expectedTopics`).
 - Skip covers, index, preface, ads, answer-key pages.
 - Questions test understanding, are supported by the pages, and use the
   exam style of the course's track (NEET, JEE, CBSE, ICSE, UPSC, university).
