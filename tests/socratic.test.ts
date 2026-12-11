@@ -54,3 +54,16 @@ describe("composeSocraticReply", () => {
     expect(answer.citations.length).toBeGreaterThan(0);
   });
 });
+
+describe("short science terms", () => {
+  it("matches three-letter terms such as ATP", () => {
+    const answer = composeSocraticReply({
+      language: "english",
+      userText: "How is ATP made?",
+      concepts,
+      pages: [{ documentId: "d1", documentTitle: "bio", page: 4, text: "ATP synthase uses the proton gradient to make ATP. Water forms at the end." }],
+    });
+    expect(answer.body).toContain("ATP synthase");
+    expect(answer.body).not.toContain("could not find");
+  });
+});

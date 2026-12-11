@@ -11,7 +11,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { announce, api, refreshShell } from "@/components/app/api";
-import { DhiMark, SolidRing } from "@/components/app/marks";
+import { DhiMark, Icon, SolidRing } from "@/components/app/marks";
+import { levelFromXp } from "@/lib/level";
 import { useSource } from "@/components/app/source";
 
 type Me = {
@@ -24,60 +25,206 @@ type Me = {
   auth: "demo" | "better-auth";
 };
 
-type Course = { id: string; title: string; examTrack: string; subject: string; examLabel: string; solid: number; topicCount: number };
+type Course = { id: string; title: string; examTrack: string; subject: string; classLevel?: string | null; examDate?: string; examLabel: string; solid: number; topicCount: number };
+
+type Mission = { courseId: string; courseTitle: string; examLabel: string; daysToExam: number; topic: { id: string; title: string; solid: number } | null };
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 export function HomeScreen() {
+  const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<Course[] | null>(null);
+  const [mission, setMission] = useState<Mission | null>(null);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
     void api<Me>("/api/v1/me").then(setMe).catch(() => undefined);
-    void api<Course[]>("/api/v1/courses").then(setCourses).catch(() => undefined);
+    void api<Course[]>("/api/v1/courses")
+      .then(async (rows) => {
+        setCourses(rows);
+        const soonest = [...rows].sort((a, b) => (a.examDate ?? "9999").localeCompare(b.examDate ?? "9999"))[0];
+        if (!soonest) return;
+        const map = await api<{ course: { daysToExam: number }; weakest: Mission["topic"] }>(`/api/v1/courses/${soonest.id}/map`);
+        setMission({ courseId: soonest.id, courseTitle: soonest.title, examLabel: soonest.examLabel, daysToExam: map.course.daysToExam, topic: map.weakest });
+      })
+      .catch(() => setCourses([]));
   }, []);
+
+  async function open(stage: "cards" | "chat", prompt?: string) {
+    if (!mission?.topic || busy) return;
+    setBusy(true);
+    try {
+      const opened = await api<{ sessionId: string }>("/api/v1/dhi/sessions", { method: "POST", body: JSON.stringify({ conceptId: mission.topic.id, stage }) });
+      router.push(`/app/courses/${mission.courseId}/session/${opened.sessionId}${prompt ? `?q=${encodeURIComponent(prompt)}` : ""}`);
+    } catch {
+      setBusy(false);
+    }
+  }
+
+  const level = levelFromXp(me?.xp ?? 0);
+  const today = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <div className="flex items-center gap-3">
-        <DhiMark className="size-12" />
-        <div>
-          <h1 className="font-serif text-3xl tracking-tight">Hi {me?.user.name ?? "there"}</h1>
-          <p className="text-sm text-white/55">Level {me?.level ?? "–"} · {me?.xp ?? 0} XP · 🔥 {me?.streak ?? 0}</p>
-        </div>
-      </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {courses.map((course) => (
-          <Link key={course.id} href={`/app/courses/${course.id}`} className="rounded-3xl border border-white/10 bg-[#1c1c1c] p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-[#f5c518]">{course.examTrack}</p>
-            <h2 className="mt-1 font-extrabold">{course.title}</h2>
-            <p className="mt-1 text-sm text-white/55">{course.solid}% solid · {course.topicCount} topics · {course.examLabel}</p>
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 pb-10 pt-2 sm:px-8">
+      <header className="rise-in">
+        <p className="text-[15px] font-bold text-fg-3">{today}</p>
+        <h1 className="mt-1 text-[30px] font-black tracking-tight sm:text-[34px]">
+          {greeting()}, {me?.user.name ?? "there"}
+        </h1>
+      </header>
+
+      {courses && courses.length === 0 ? (
+        <section className="rise-in flex flex-col items-start gap-4 rounded-[28px] bg-sun p-7 sm:p-9">
+          <span className="rounded-full bg-fg px-3 py-1.5 text-xs font-black tracking-wide text-sun">STEP 1</span>
+          <h2 className="max-w-xl text-[28px] font-black leading-tight">Upload your first chapter and Dhi builds your course.</h2>
+          <p className="max-w-lg text-base text-[#3a3320]">Any text PDF works: NCERT, school notes or coaching material.</p>
+          <Link href="/app/upload" className="press mt-1 inline-flex items-center gap-2 rounded-2xl bg-fg px-7 py-4 text-base font-black text-white shadow-[0_4px_0_#000]">
+            <Icon name="upload" className="size-5" /> Upload a PDF
           </Link>
-        ))}
-        <Link href="/app/upload" className="flex min-h-28 items-center justify-center rounded-3xl border border-dashed border-white/15 p-4 text-sm font-bold text-white/70">
-          Upload a PDF
-        </Link>
-      </div>
+        </section>
+      ) : (
+        <section aria-label="Today's mission" className="rise-in relative overflow-hidden rounded-[28px] bg-sun p-7 sm:p-9">
+          <div className="relative z-10 max-w-xl">
+            <span className="inline-block rounded-full bg-fg px-3 py-1.5 text-xs font-black tracking-wide text-sun">TODAY&apos;S MISSION</span>
+            <h2 className="mt-4 text-[26px] font-black leading-tight sm:text-[30px]">
+              {mission?.topic ? mission.topic.title : mission ? "Revise and keep it fresh" : "Loading your mission…"}
+            </h2>
+            <p className="mt-2 text-base leading-relaxed text-[#3a3320]">
+              {mission?.topic
+                ? `${mission.topic.solid === 0 ? "Not started yet" : `${mission.topic.solid}% solid`} · your weakest topic before the exam. Warm up, then learn it with Dhi.`
+                : "Pick a topic from your course to keep your streak going."}
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-4">
+              <button
+                type="button"
+                disabled={!mission?.topic || busy}
+                className="press inline-flex items-center gap-2.5 rounded-2xl bg-fg px-7 py-4 text-base font-black text-white shadow-[0_4px_0_#000] transition-transform hover:-translate-y-0.5 disabled:opacity-60"
+                onClick={() => void open("cards")}
+              >
+                <Icon name="play" className="size-4" /> {busy ? "Opening…" : "Start mission"}
+              </button>
+              {mission ? <span className="text-sm font-extrabold text-[#3a3320]">{mission.courseTitle}</span> : null}
+            </div>
+          </div>
+          <DhiMark className="absolute -bottom-6 -right-6 hidden size-56 rotate-[-8deg] opacity-95 sm:block" />
+        </section>
+      )}
+
+      <section aria-label="Progress" className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="rise-in rounded-3xl border border-hairline bg-surface p-5" style={{ animationDelay: "60ms" }}>
+          <p className="flex items-center gap-2 text-sm font-extrabold text-fg-3"><Icon name="flame" className="size-4 text-[#ff7a1a]" /> Streak</p>
+          <p className="mt-2 text-[34px] font-black leading-none">{me?.streak ?? 0}<span className="ml-1.5 text-base font-extrabold text-fg-3">day{me?.streak === 1 ? "" : "s"}</span></p>
+          <p className="mt-2 text-sm text-fg-2">Study today to keep it going.</p>
+        </div>
+        <div className="rise-in rounded-3xl border border-hairline bg-surface p-5" style={{ animationDelay: "120ms" }}>
+          <p className="text-sm font-extrabold text-fg-3">Next exam</p>
+          <p className="mt-2 text-[34px] font-black leading-none">{mission ? mission.daysToExam : "–"}<span className="ml-1.5 text-base font-extrabold text-fg-3">days left</span></p>
+          <p className="mt-2 truncate text-sm text-fg-2">{mission?.courseTitle ?? "Add a course to set an exam date"}</p>
+        </div>
+        <div className="rise-in col-span-2 flex items-center gap-4 rounded-3xl border border-hairline bg-surface p-5 sm:col-span-1" style={{ animationDelay: "180ms" }}>
+          <SolidRing value={Math.round((level.intoLevel / level.need) * 100)} size={64} />
+          <div className="min-w-0">
+            <p className="text-sm font-extrabold text-fg-3">Level {me?.level ?? level.level}</p>
+            <p className="mt-0.5 text-[17px] font-black">{me?.xp ?? 0} XP</p>
+            <p className="text-sm text-fg-2">{level.need - level.intoLevel} XP to level {level.level + 1}</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="courses-title" className="space-y-3">
+        <div className="flex items-baseline justify-between">
+          <h2 id="courses-title" className="text-xl font-black">Your courses</h2>
+          <Link href="/app/courses" className="text-sm font-black text-indigo">See all</Link>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {(courses ?? []).map((course) => (
+            <Link key={course.id} href={`/app/courses/${course.id}`} className="group rounded-3xl border border-hairline bg-surface p-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(30,31,51,0.08)]">
+              <div className="flex items-center justify-between">
+                <span className="rounded-full bg-mint-soft px-2.5 py-1 text-xs font-black uppercase tracking-wide text-mint-ink">{course.examTrack}</span>
+                <span className="text-sm font-bold text-fg-3">{course.topicCount} topics</span>
+              </div>
+              <h3 className="mt-3 text-lg font-black group-hover:text-indigo">{course.title}</h3>
+              <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-chip">
+                <div className="bar-fill h-full rounded-full bg-mint" style={{ width: `${course.solid}%` }} />
+              </div>
+              <p className="mt-2 text-sm text-fg-2"><b>{course.solid}% solid</b> · {course.examLabel}</p>
+            </Link>
+          ))}
+          <Link href="/app/upload" className="flex min-h-[150px] flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-hairline-strong p-5 text-center transition-colors hover:border-indigo hover:bg-indigo-soft">
+            <span className="grid size-12 place-items-center rounded-2xl bg-indigo-soft text-indigo"><Icon name="plus" /></span>
+            <span className="text-base font-black">Add a chapter or notes</span>
+            <span className="text-sm text-fg-2">Upload a PDF. Dhi builds the course.</span>
+          </Link>
+        </div>
+      </section>
+
+      {mission?.topic ? (
+        <form
+          className="flex items-center gap-3 rounded-3xl border border-hairline bg-surface p-2.5 pl-5 shadow-[0_8px_24px_rgba(30,31,51,0.06)]"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = draft.trim();
+            if (text) void open("chat", text);
+          }}
+        >
+          <DhiMark className="size-8 shrink-0" />
+          <label htmlFor="home-ask" className="sr-only">Ask Dhi</label>
+          <input
+            id="home-ask"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Ask Dhi anything from your notes…"
+            className="min-w-0 flex-1 bg-transparent py-3 text-[15px] font-semibold outline-none placeholder:text-fg-3"
+          />
+          <button type="submit" aria-label="Ask Dhi" disabled={!draft.trim() || busy} className="press grid size-12 place-items-center rounded-2xl bg-sun text-fg transition-opacity disabled:opacity-40">
+            <Icon name="arrow" />
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 }
 
 export function CourseList() {
-  const [courses, setCourses] = useState<Course[]>([]);
+  const [courses, setCourses] = useState<Course[] | null>(null);
   useEffect(() => {
-    void api<Course[]>("/api/v1/courses").then(setCourses).catch(() => undefined);
+    void api<Course[]>("/api/v1/courses").then(setCourses).catch(() => setCourses([]));
   }, []);
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="font-serif text-3xl">Courses</h1>
-      <ul className="mt-4 space-y-2">
-        {courses.map((course) => (
+    <div className="mx-auto w-full max-w-4xl px-4 pb-10 pt-2 sm:px-8">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-[30px] font-black tracking-tight">Courses</h1>
+        <Link href="/app/upload" className="press inline-flex h-11 items-center gap-1.5 rounded-2xl bg-fg px-4 text-sm font-black text-white"><Icon name="plus" className="size-4" /> New course</Link>
+      </div>
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+        {(courses ?? []).map((course) => (
           <li key={course.id}>
-            <Link href={`/app/courses/${course.id}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#1c1c1c] px-3 py-3">
-              <SolidRing value={course.solid} size={48} />
-              <span className="min-w-0">
-                <span className="block truncate font-extrabold">{course.title}</span>
-                <span className="text-xs text-white/50">{course.subject} · {course.examLabel}</span>
+            <Link href={`/app/courses/${course.id}`} className="group flex items-center gap-4 rounded-3xl border border-hairline bg-surface p-5 transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_30px_rgba(30,31,51,0.08)]">
+              <SolidRing value={course.solid} size={60} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[17px] font-black group-hover:text-indigo">{course.title}</span>
+                <span className="mt-0.5 block text-sm font-bold text-fg-3">{course.topicCount} topics · {course.examLabel}</span>
               </span>
+              <Icon name="arrow" className="size-5 shrink-0 text-fg-3" />
             </Link>
           </li>
         ))}
+        <li>
+          <Link href="/app/upload" className="flex h-full min-h-[100px] items-center gap-4 rounded-3xl border-2 border-dashed border-hairline-strong p-5 transition-colors hover:border-indigo hover:bg-indigo-soft">
+            <span className="grid size-[60px] shrink-0 place-items-center rounded-2xl bg-indigo-soft text-indigo"><Icon name="upload" className="size-6" /></span>
+            <span>
+              <span className="block text-[17px] font-black">Add a chapter</span>
+              <span className="text-sm font-bold text-fg-3">Upload a PDF to start a course</span>
+            </span>
+          </Link>
+        </li>
       </ul>
     </div>
   );
@@ -89,16 +236,18 @@ export function ExamList() {
     void api<Course[]>("/api/v1/courses").then(setCourses).catch(() => undefined);
   }, []);
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6">
-      <h1 className="font-serif text-3xl">Practice exams</h1>
-      <ul className="mt-4 space-y-2">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-10 pt-2 sm:px-8">
+      <h1 className="text-[30px] font-black tracking-tight">Practice exams</h1>
+      <p className="mt-1.5 text-[15px] text-fg-2">Full mock papers from your own material, graded instantly with page references.</p>
+      <ul className="mt-6 space-y-3">
         {courses.map((course) => (
-          <li key={course.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#1c1c1c] px-4 py-3">
-            <span className="min-w-0">
-              <span className="block truncate font-extrabold">{course.title}</span>
-              <span className="text-xs text-white/50">Whole course</span>
+          <li key={course.id} className="flex flex-wrap items-center gap-4 rounded-3xl border border-hairline bg-surface p-5">
+            <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-clay-soft text-clay-ink"><Icon name="check" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[17px] font-black">{course.title}</span>
+              <span className="text-sm font-bold text-fg-3">{course.topicCount} topics · {course.examLabel}</span>
             </span>
-            <Link href={`/app/courses/${course.id}/exam`} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-black">Start</Link>
+            <Link href={`/app/courses/${course.id}/exam`} className="press inline-flex h-11 shrink-0 items-center rounded-2xl bg-fg px-5 text-sm font-black text-white transition-colors hover:bg-indigo">Start exam</Link>
           </li>
         ))}
       </ul>
@@ -138,11 +287,12 @@ export function ExamRunner({ courseId }: { courseId: string }) {
   if (questions.length > 0 && !question) {
     return (
       <div className="mx-auto flex min-h-[70vh] max-w-lg flex-col items-center justify-center px-4 text-center">
-        <h1 className="font-serif text-4xl">Exam complete</h1>
-        <p className="mt-2 text-white/60">{score} of {questions.length} correct</p>
+        <SolidRing value={Math.round((score / questions.length) * 100)} size={120} />
+        <h1 className="mt-5 text-[32px] font-black tracking-tight">Exam complete</h1>
+        <p className="mt-2 text-lg font-bold text-fg-2">{score} of {questions.length} correct</p>
         <button
           type="button"
-          className="mt-6 h-11 rounded-full bg-white px-5 text-sm font-extrabold text-black"
+          className="press mt-6 h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white"
           onClick={() => {
             const task = params.get("task");
             if (!task) {
@@ -158,29 +308,37 @@ export function ExamRunner({ courseId }: { courseId: string }) {
     );
   }
 
-  if (!question) return <p className="p-6 text-sm text-white/50">Building the paper…</p>;
+  if (!question) return <p className="p-6 text-sm font-bold text-fg-3">Building your paper…</p>;
 
   return (
-    <div className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col px-4 py-4">
-      <p className="text-xs font-bold text-white/45">{index + 1} of {questions.length} · {question.conceptTitle}</p>
-      <h1 className="mt-3 text-xl font-extrabold">{question.prompt}</h1>
-      <ul className="mt-4 space-y-2">
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-2xl flex-col px-4 pb-10 pt-2">
+      <div className="flex items-center gap-3">
+        <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-hairline"><div className="h-full rounded-full bg-mint transition-all duration-500" style={{ width: `${(index / questions.length) * 100}%` }} /></div>
+        <span className="text-sm font-black text-fg-3">{index + 1}/{questions.length}</span>
+      </div>
+      <p className="mt-8 inline-flex w-fit rounded-full bg-sun-soft px-3 py-1.5 text-xs font-black uppercase tracking-wide text-amber-ink">{question.conceptTitle}</p>
+      <h1 key={question.id} className="msg-in mt-3 text-[24px] font-black leading-snug">{question.prompt}</h1>
+      <ul className="mt-6 space-y-3">
         {question.choices.map((choice, choiceIndex) => (
           <li key={choice}>
-            <button type="button" disabled={Boolean(feedback)} className="w-full rounded-2xl border border-white/10 bg-[#1c1c1c] px-4 py-3 text-left text-sm font-semibold" onClick={() => void choose(choiceIndex)}>{choice}</button>
+            <button type="button" disabled={Boolean(feedback)} className="group flex w-full items-start gap-4 rounded-2xl border-2 border-hairline bg-surface px-5 py-4 text-left text-base font-bold transition-all hover:-translate-y-0.5 hover:border-indigo disabled:hover:translate-y-0 disabled:hover:border-hairline" onClick={() => void choose(choiceIndex)}>
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-chip text-sm font-black text-fg-2 group-hover:bg-indigo-soft group-hover:text-indigo">{String.fromCharCode(65 + choiceIndex)}</span>
+              <span className="min-w-0 break-words pt-0.5">{choice}</span>
+            </button>
           </li>
         ))}
       </ul>
-      <button type="button" className="mt-3 self-start text-sm font-bold text-white/55 underline" disabled={Boolean(feedback)} onClick={() => void choose("unknown")}>I don&apos;t know</button>
+      <button type="button" className="mt-4 self-start text-sm font-black text-fg-3 underline-offset-4 hover:text-fg hover:underline" disabled={Boolean(feedback)} onClick={() => void choose("unknown")}>I don&apos;t know yet</button>
       {feedback ? (
-        <div className={`mt-auto rounded-3xl p-4 ${feedback.correct ? "bg-[#143024]" : "bg-[#3a1616]"}`}>
-          <p className="text-sm">{feedback.explanation}</p>
+        <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
+          <p className={`text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>{feedback.correct ? "Correct!" : "Not quite. Here's the idea:"}</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">{feedback.explanation}</p>
           {feedback.documentId && feedback.page ? (
-            <button type="button" className="mt-2 text-xs font-bold text-[#f0a020]" onClick={() => openSource({ documentId: feedback.documentId!, page: feedback.page! })}>
+            <button type="button" className="mt-3 rounded-full bg-surface px-3.5 py-2 text-[13px] font-black" onClick={() => openSource({ documentId: feedback.documentId!, page: feedback.page! })}>
               {feedback.documentTitle} · p. {feedback.page}
             </button>
           ) : null}
-          <button type="button" className="mt-4 h-10 rounded-full bg-white px-4 text-sm font-extrabold text-black" onClick={() => { setFeedback(null); setIndex((value) => value + 1); }}>Continue</button>
+          <button type="button" className="press mt-4 block h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white" onClick={() => { setFeedback(null); setIndex((value) => value + 1); }}>Continue</button>
         </div>
       ) : null}
     </div>
@@ -193,16 +351,16 @@ export function VideoScreen() {
     void api<NonNullable<typeof video>>("/api/v1/videos").then(setVideo).catch(() => undefined);
   }, []);
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="font-serif text-3xl">Videos</h1>
-      <p className="mt-2 text-sm text-white/55">One free preview a month on the free plan. Full lessons are still on the way.</p>
-      <article className="mt-5 rounded-3xl border border-white/10 bg-[#1c1c1c] p-5">
-        <p className="text-xs font-bold uppercase tracking-wide text-[#f5c518]">{video?.remaining ?? "–"} of {video?.limit ?? 1} left this month</p>
+    <div className="mx-auto w-full max-w-xl px-4 pb-10 pt-2 sm:px-8">
+      <h1 className="text-[30px] font-black tracking-tight">Videos</h1>
+      <p className="mt-2 text-sm text-fg-3">One free preview a month on the free plan. Full lessons are still on the way.</p>
+      <article className="mt-5 rounded-[28px] border border-hairline bg-surface p-6">
+        <p className="text-xs font-bold uppercase tracking-wide text-amber-ink">{video?.remaining ?? "–"} of {video?.limit ?? 1} left this month</p>
         <h2 className="mt-2 text-xl font-extrabold">{video?.title ?? "Preview"}</h2>
-        <p className="mt-3 text-sm leading-relaxed text-white/70">{video?.preview}</p>
+        <p className="mt-3 text-sm leading-relaxed text-fg-2">{video?.preview}</p>
         <button
           type="button"
-          className="mt-4 h-11 rounded-full bg-white px-4 text-sm font-extrabold text-black disabled:opacity-50"
+          className="press mt-5 h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white disabled:opacity-50"
           disabled={!video || video.remaining <= 0}
           onClick={() => {
             void api("/api/v1/videos", { method: "POST" }).then((row) => {
@@ -225,27 +383,37 @@ export function Leaderboard() {
   useEffect(() => {
     void api<Board>("/api/v1/leaderboard").then(setBoard).catch(() => undefined);
   }, []);
+  const rows = board?.rows ?? [];
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <p className="text-xs font-bold uppercase tracking-wide text-[#cd7f32]">Bronze League</p>
-      <h1 className="mt-1 font-serif text-3xl">Leaderboard</h1>
-      <p className="mt-1 text-sm text-white/55">{board?.resetLabel ?? "This week"} · top 3 are moving up</p>
-      <ul className="mt-5 space-y-2">
-        {(board?.rows ?? []).map((row) => (
-          <li key={row.id} data-testid="leaderboard-row" className={`flex items-center gap-3 rounded-2xl px-3 py-3 ${row.you ? "bg-[#2a2414]" : "bg-[#1c1c1c]"}`}>
-            <span className="w-6 text-sm font-extrabold text-white/50">{row.rank}</span>
-            <span className="grid size-9 place-items-center rounded-full bg-[#cd7f32] text-sm font-extrabold text-black" aria-hidden>{row.name.slice(0, 1)}</span>
+    <div className="mx-auto w-full max-w-2xl px-4 pb-10 pt-2 sm:px-8">
+      <section className="rounded-[28px] bg-fg p-7 text-white">
+        <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-[#f0b07a]">
+          <Icon name="trophy" className="size-4" /> {board?.league ?? "Bronze"} league
+        </span>
+        <h1 className="mt-4 text-[30px] font-black tracking-tight">This week&apos;s league</h1>
+        <p className="mt-1 text-[15px] font-semibold text-white/75">{board?.resetLabel ?? "Resets Monday"} · top 3 move up</p>
+      </section>
+      <ol className="mt-5 space-y-2.5">
+        {rows.map((row, index) => (
+          <li
+            key={row.id}
+            data-testid="leaderboard-row"
+            className={`rise-in flex items-center gap-4 rounded-3xl px-4 py-3.5 ${row.you ? "border-2 border-sun bg-sun-soft" : "border border-hairline bg-surface"}`}
+            style={{ animationDelay: `${index * 40}ms` }}
+          >
+            <span className={`grid size-8 place-items-center rounded-xl text-sm font-black ${row.rank <= 3 ? "bg-sun text-fg" : "text-fg-3"}`}>{row.rank}</span>
+            <span className={`grid size-10 place-items-center rounded-full text-sm font-black ${row.you ? "bg-indigo text-white" : "bg-chip text-fg-2"}`} aria-hidden>{row.name.slice(0, 1)}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-extrabold">{row.name}{row.you ? " · you" : ""}</span>
-              <span className="text-xs text-white/50">Level {row.level} · 🔥 {row.streak}</span>
+              <span className="block truncate font-black">{row.name}{row.you ? " (you)" : ""}</span>
+              <span className="flex items-center gap-1 text-sm font-bold text-fg-3">Level {row.level} · <Icon name="flame" className="size-3.5 text-[#ff7a1a]" /> {row.streak}</span>
             </span>
             <span className="text-right">
-              <span className="block text-sm font-extrabold">{row.xp} XP</span>
-              {row.promotion ? <span className="text-[11px] font-bold text-[#3ddc84]">Moving up</span> : null}
+              <span className="block font-black">{row.xp} XP</span>
+              {row.promotion ? <span className="text-xs font-black text-mint-ink">Moving up</span> : null}
             </span>
           </li>
         ))}
-      </ul>
+      </ol>
     </div>
   );
 }
@@ -289,25 +457,35 @@ export function UploadScreen() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
-      <h1 className="font-serif text-3xl">Upload a PDF</h1>
-      <p className="mt-2 text-sm text-white/55">Dhi reads it page by page and builds topics from the text. Energy is not spent on an upload.</p>
-      <form className="mt-5 space-y-4" onSubmit={(event) => void submit(event)}>
-        <label className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-3xl border border-dashed border-white/20 bg-[#1c1c1c] px-4 text-center">
-          <span className="font-extrabold">{file ? file.name : "Drop a PDF here"}</span>
-          <span className="mt-1 text-xs text-white/45">or click to browse</span>
+    <div className="mx-auto w-full max-w-xl px-4 pb-10 pt-2 sm:px-8">
+      <h1 className="text-[30px] font-black tracking-tight">New course from a PDF</h1>
+      <p className="mt-1.5 text-[15px] text-fg-2">Dhi reads every page, finds the topics and writes practice questions. Uploading is free.</p>
+      <form className="mt-6 space-y-5" onSubmit={(event) => void submit(event)}>
+        <label className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-[28px] border-2 border-dashed px-6 text-center transition-colors ${file ? "border-mint bg-mint-soft" : "border-hairline-strong bg-surface hover:border-indigo hover:bg-indigo-soft"}`}>
+          <span className={`grid size-14 place-items-center rounded-2xl ${file ? "bg-mint text-white" : "bg-indigo-soft text-indigo"}`}>
+            <Icon name={file ? "tick" : "upload"} className="size-6" />
+          </span>
+          <span className="text-[17px] font-black">{file ? file.name : "Choose a PDF"}</span>
+          <span className="text-sm font-bold text-fg-3">{file ? "Tap to change" : "NCERT chapter, notes or coaching material · text PDFs"}</span>
           <input className="sr-only" type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
         </label>
-        <label className="block text-xs font-bold text-white/50">Exam
-          <select className="mt-1 w-full rounded-xl bg-black/40 px-3 py-2 text-sm uppercase" value={track} onChange={(event) => setTrack(event.target.value as (typeof TRACKS)[number])}>
-            {TRACKS.map((item) => <option key={item} value={item}>{item}</option>)}
-          </select>
+        <fieldset>
+          <legend className="text-sm font-black">Which exam?</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {TRACKS.map((item) => (
+              <button key={item} type="button" aria-pressed={track === item} className={`rounded-2xl px-4 py-2.5 text-sm font-black uppercase transition-colors ${track === item ? "bg-fg text-white" : "bg-surface text-fg-2 ring-1 ring-hairline hover:ring-hairline-strong"}`} onClick={() => setTrack(item)}>
+                {item}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label className="block text-sm font-black">Exam date
+          <input className="mt-2 w-full rounded-2xl border border-hairline bg-surface px-4 py-3 text-[15px] font-bold outline-none focus:border-indigo" type="date" value={examDate} onChange={(event) => setExamDate(event.target.value)} required />
         </label>
-        <label className="block text-xs font-bold text-white/50">Exam date
-          <input className="mt-1 w-full rounded-xl bg-black/40 px-3 py-2 text-sm" type="date" value={examDate} onChange={(event) => setExamDate(event.target.value)} required />
-        </label>
-        {error ? <p className="text-sm text-red-300">{error}</p> : null}
-        <button type="submit" disabled={busy} className="h-11 w-full rounded-full bg-[#f5c518] text-sm font-extrabold text-black disabled:opacity-60">{busy ? "Reading the PDF…" : "Create course"}</button>
+        {error ? <p className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-bold text-danger">{error}</p> : null}
+        <button type="submit" disabled={busy || !file} className="press h-14 w-full rounded-2xl bg-sun text-base font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] disabled:opacity-50">
+          {busy ? "Dhi is reading your PDF…" : "Create my course"}
+        </button>
       </form>
     </div>
   );
@@ -329,11 +507,12 @@ export function LoginScreen() {
 
   return (
     <main id="main" className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4">
+      <div className="rounded-[32px] border border-hairline bg-surface p-8 shadow-[0_20px_50px_rgba(30,31,51,0.07)]">
       <DhiMark className="size-14" />
-      <h1 className="mt-4 font-serif text-4xl tracking-tight">Sign in to DHIRISE</h1>
-      <p className="mt-2 text-sm text-white/60">Dhi is ready either way. With no keys configured, you continue as the local demo student.</p>
+      <h1 className="mt-5 text-[30px] font-black tracking-tight">Welcome to DHIRISE</h1>
+      <p className="mt-2 text-[15px] text-fg-2">Your study partner Dhi is ready.</p>
       {me ? (
-        <Link href="/app" className="mt-6 flex h-12 items-center justify-center rounded-full bg-white text-sm font-extrabold text-black">
+        <Link href="/app" className="press mt-6 flex h-13 items-center justify-center rounded-2xl bg-fg py-4 text-[15px] font-black text-white">
           Continue as {me.user.name}
         </Link>
       ) : null}
@@ -358,14 +537,15 @@ export function LoginScreen() {
             });
           }}
         >
-          <input className="w-full rounded-xl bg-black/40 px-3 py-2 text-sm" type="email" required placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
-          {sent ? <input className="w-full rounded-xl bg-black/40 px-3 py-2 text-sm" inputMode="numeric" placeholder="Code" value={otp} onChange={(event) => setOtp(event.target.value)} /> : null}
-          <button type="submit" className="h-11 w-full rounded-full bg-[#f5c518] text-sm font-extrabold text-black">{sent ? "Verify" : "Email me a code"}</button>
-          {message ? <p className="text-xs text-white/55">{message}</p> : null}
+          <input className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-[15px] font-bold outline-none focus:border-indigo" type="email" required placeholder="Email" value={email} onChange={(event) => setEmail(event.target.value)} />
+          {sent ? <input className="w-full rounded-2xl border border-hairline bg-canvas px-4 py-3 text-[15px] font-bold tracking-[0.3em] outline-none focus:border-indigo" inputMode="numeric" placeholder="Code" value={otp} onChange={(event) => setOtp(event.target.value)} /> : null}
+          <button type="submit" className="press h-13 w-full rounded-2xl bg-sun py-4 text-[15px] font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)]">{sent ? "Verify" : "Email me a code"}</button>
+          {message ? <p className="text-xs text-fg-3">{message}</p> : null}
         </form>
       ) : (
-        <p className="mt-4 text-xs text-white/40">Email OTP and Google turn on when DATABASE_URL, BETTER_AUTH_SECRET, and BETTER_AUTH_URL are set.</p>
+        <p className="mt-5 rounded-2xl bg-chip px-4 py-3 text-xs font-bold text-fg-3">Demo mode: email and Google sign-in turn on once the database and auth keys are set.</p>
       )}
+      </div>
     </main>
   );
 }

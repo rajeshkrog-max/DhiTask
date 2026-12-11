@@ -13,6 +13,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { announce, api, refreshShell } from "@/components/app/api";
+import { DhiMark, Icon } from "@/components/app/marks";
 import { useSource } from "@/components/app/source";
 
 type Card = {
@@ -55,8 +56,8 @@ export function ArtifactView({ materialId }: { materialId: string }) {
     };
   }, [materialId]);
 
-  if (error) return <p className="p-6 text-sm text-red-300">{error}</p>;
-  if (!artifact) return <p className="p-6 text-sm text-white/50">Opening material…</p>;
+  if (error) return <p className="p-6 text-sm text-danger">{error}</p>;
+  if (!artifact) return <p className="p-6 text-sm text-fg-3">Opening material…</p>;
   if (artifact.kind === "guide") return <Guide artifact={artifact} />;
   if (artifact.kind === "quiz") return <Quiz artifact={artifact} taskId={params.get("task")} />;
   return <Deck artifact={artifact} taskId={params.get("task")} />;
@@ -142,23 +143,24 @@ function Deck({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
   }
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-4">
+    <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-6">
       <header className="flex items-center gap-3">
-        <Link href={`/app/courses/${artifact.courseId}`} className="grid size-9 place-items-center rounded-full bg-white/10" aria-label="Close deck">✕</Link>
+        <Link href={`/app/courses/${artifact.courseId}`} className="grid size-11 place-items-center rounded-2xl border border-hairline bg-surface text-fg-2 hover:bg-chip" aria-label="Close deck"><Icon name="close" /></Link>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-extrabold">{artifact.title}</p>
-          <p className="text-xs text-white/45">{phase === "finished" ? "Done" : `${Math.min(cursor + 1, order.length)} of ${order.length}`}</p>
+          <p className="truncate text-[17px] font-black">{artifact.title}</p>
+          <p className="text-sm font-bold text-fg-3">{phase === "finished" ? "Done" : `${Math.min(cursor + 1, order.length)} of ${order.length}`}</p>
         </div>
       </header>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full bg-white/70" style={{ width: `${order.length === 0 ? 0 : (cursor / order.length) * 100}%` }} />
+      <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-hairline">
+        <div className="h-full rounded-full bg-mint transition-all duration-500" style={{ width: `${order.length === 0 ? 0 : (cursor / order.length) * 100}%` }} />
       </div>
-      {banner ? <p className="mt-4 rounded-2xl bg-[#2a2414] px-3 py-2 text-sm font-semibold text-[#f5c518]">{banner}</p> : null}
+      {banner ? <p className="mt-4 rounded-2xl bg-sun-soft px-3 py-2 text-sm font-semibold text-amber-ink">{banner}</p> : null}
       {phase === "finished" || !card ? (
         <div className="flex flex-1 flex-col items-center justify-center text-center">
-          <h1 className="font-serif text-4xl">Deck complete</h1>
-          <p className="mt-2 text-white/60">{artifact.conceptTitle}</p>
-          <button type="button" className="mt-6 h-11 rounded-full bg-white px-5 text-sm font-extrabold text-black" onClick={() => void finishPlan()}>
+          <DhiMark className="msg-in size-16" />
+          <h1 className="mt-4 text-[32px] font-black tracking-tight">Deck complete!</h1>
+          <p className="mt-2 text-fg-3">{artifact.conceptTitle}</p>
+          <button type="button" className="press mt-6 h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white" onClick={() => void finishPlan()}>
             {taskId ? "Mark session done" : "Back to course"}
           </button>
         </div>
@@ -167,19 +169,21 @@ function Deck({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
           <button
             type="button"
             data-testid="flashcard"
-            className="mt-6 flex min-h-[280px] flex-1 flex-col items-center justify-center rounded-3xl bg-[#1c1c1c] px-6 py-8 text-center"
+            key={`${card.id}-${flipped}`}
+            className="msg-in mt-6 flex min-h-[320px] max-h-[480px] flex-1 flex-col items-center justify-center rounded-[32px] border border-hairline bg-surface px-8 py-10 text-center shadow-[0_20px_50px_rgba(30,31,51,0.07)] transition-transform hover:-translate-y-0.5"
             onClick={() => setFlipped((value) => !value)}
           >
-            <p className="text-lg font-semibold leading-relaxed sm:text-xl">{flipped ? card.back : card.front}</p>
+            <span className={`mb-5 rounded-full px-3 py-1 text-xs font-black uppercase tracking-wide ${flipped ? "bg-mint-soft text-mint-ink" : "bg-sun-soft text-amber-ink"}`}>{flipped ? "Answer" : "Question"}</span>
+            <p className="max-w-xl text-[21px] font-bold leading-relaxed sm:text-[23px]">{flipped ? card.back : card.front}</p>
             {flipped ? (
               <div data-testid="card-back" className="mt-6">
-                <p className="text-xs font-bold text-white/40">Tested Concept</p>
-                <p className="mt-1 text-sm font-bold">{card.testedConcept}</p>
+                <p className="text-xs font-black uppercase tracking-wide text-fg-3">Concept</p>
+                <p className="mt-1 text-sm font-black">{card.testedConcept}</p>
                 {card.documentId && card.sourcePage ? (
                   <span
                     role="link"
                     data-testid="citation-chip"
-                    className="mt-3 inline-flex rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-[#f0a020]"
+                    className="mt-3 inline-flex rounded-full bg-chip px-3.5 py-2 text-[13px] font-black text-fg"
                     onClick={(event) => {
                       event.stopPropagation();
                       openSource({ documentId: card.documentId!, page: card.sourcePage!, title: card.documentTitle ?? undefined });
@@ -190,15 +194,15 @@ function Deck({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
                 ) : null}
               </div>
             ) : (
-              <p className="mt-6 text-xs text-white/40">Space flips · ← wrong · → right</p>
+              <p className="mt-8 text-sm font-bold text-fg-3">Tap to see the answer</p>
             )}
           </button>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <button type="button" data-testid="wrong-button" className="h-12 rounded-full bg-[#e15b5b] text-sm font-extrabold" onClick={() => void grade(false)}>
-              ✕ Wrong
+            <button type="button" data-testid="wrong-button" className="press h-14 rounded-2xl border-2 border-hairline bg-surface text-[15px] font-black text-clay-ink hover:border-clay" onClick={() => void grade(false)}>
+              Still learning
             </button>
-            <button type="button" data-testid="right-button" className="h-12 rounded-full bg-[#3c9a6a] text-sm font-extrabold" onClick={() => void grade(true)}>
-              ✓ Right
+            <button type="button" data-testid="right-button" className="press h-14 rounded-2xl bg-mint text-[15px] font-black text-white shadow-[0_4px_0_var(--color-mint-ink)]" onClick={() => void grade(true)}>
+              Got it
             </button>
           </div>
         </>
@@ -210,16 +214,16 @@ function Deck({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
 function Guide({ artifact }: { artifact: Artifact }) {
   const openSource = useSource();
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-6">
-      <Link href={`/app/courses/${artifact.courseId}`} className="text-sm font-bold text-white/50">← Course</Link>
-      <h1 className="mt-2 font-serif text-3xl">{artifact.title}</h1>
+    <div className="mx-auto w-full max-w-2xl px-4 py-8">
+      <Link href={`/app/courses/${artifact.courseId}`} className="inline-flex items-center gap-1.5 text-sm font-black text-fg-3 hover:text-fg"><Icon name="back" className="size-4" /> Course</Link>
+      <h1 className="mt-3 text-[30px] font-black tracking-tight">{artifact.title}</h1>
       <div className="mt-5 space-y-4">
         {(artifact.guide ?? []).map((section) => (
-          <section key={section.heading} className="rounded-2xl bg-[#1c1c1c] p-4">
-            <h2 className="font-extrabold">{section.heading}</h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/75">{section.body}</p>
+          <section key={section.heading} className="rounded-3xl border border-hairline bg-surface p-6">
+            <h2 className="text-lg font-black">{section.heading}</h2>
+            <p className="mt-2 text-base leading-relaxed text-fg-2">{section.body}</p>
             {section.page ? (
-              <button type="button" className="mt-3 text-xs font-bold text-[#f0a020]" onClick={() => openSource({ documentId: artifact.cards[0]?.documentId ?? "", page: section.page! })}>
+              <button type="button" className="mt-3 rounded-full bg-chip px-3.5 py-2 text-[13px] font-black" onClick={() => openSource({ documentId: artifact.cards[0]?.documentId ?? "", page: section.page! })}>
                 Page {section.page}
               </button>
             ) : null}
@@ -251,11 +255,12 @@ function Quiz({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
   if (!question) {
     return (
       <div className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-4 text-center">
-        <h1 className="font-serif text-4xl">Quiz done</h1>
-        <p className="mt-2 text-white/60">{score} of {artifact.questions.length} correct</p>
+        <DhiMark className="msg-in size-16" />
+        <h1 className="mt-4 text-[32px] font-black tracking-tight">Quiz done!</h1>
+        <p className="mt-2 text-lg font-bold text-fg-2">{score} of {artifact.questions.length} correct</p>
         <button
           type="button"
-          className="mt-6 h-11 rounded-full bg-white px-5 text-sm font-extrabold text-black"
+          className="press mt-6 h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white"
           onClick={() => {
             if (!taskId) {
               router.push(`/app/courses/${artifact.courseId}`);
@@ -274,27 +279,32 @@ function Quiz({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
   }
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-4">
-      <Link href={`/app/courses/${artifact.courseId}`} className="text-sm font-bold text-white/50">← {artifact.title}</Link>
-      <p className="mt-4 text-xs font-bold text-white/45">{index + 1} of {artifact.questions.length}</p>
-      <h1 className="mt-2 text-xl font-extrabold">{question.prompt}</h1>
-      <ul className="mt-4 space-y-2">
+    <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-6">
+      <div className="flex items-center gap-3">
+        <Link href={`/app/courses/${artifact.courseId}`} className="grid size-11 place-items-center rounded-2xl border border-hairline bg-surface text-fg-2 hover:bg-chip" aria-label="Close quiz"><Icon name="close" /></Link>
+        <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-hairline"><div className="h-full rounded-full bg-mint transition-all duration-500" style={{ width: `${(index / artifact.questions.length) * 100}%` }} /></div>
+        <span className="text-sm font-black text-fg-3">{index + 1}/{artifact.questions.length}</span>
+      </div>
+      <p className="mt-8 text-sm font-black text-fg-3">{artifact.title}</p>
+      <h1 key={question.id} className="msg-in mt-2 text-[24px] font-black leading-snug">{question.prompt}</h1>
+      <ul className="mt-6 space-y-3">
         {question.choices.map((choice, choiceIndex) => (
           <li key={choice}>
-            <button type="button" disabled={Boolean(feedback)} className="w-full rounded-2xl border border-white/10 bg-[#1c1c1c] px-4 py-3 text-left text-sm font-semibold" onClick={() => void choose(choiceIndex)}>
-              {choice}
+            <button type="button" disabled={Boolean(feedback)} className="group flex w-full items-start gap-4 rounded-2xl border-2 border-hairline bg-surface px-5 py-4 text-left text-base font-bold transition-all hover:-translate-y-0.5 hover:border-indigo disabled:hover:translate-y-0 disabled:hover:border-hairline" onClick={() => void choose(choiceIndex)}>
+              <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-chip text-sm font-black text-fg-2 group-hover:bg-indigo-soft group-hover:text-indigo">{String.fromCharCode(65 + choiceIndex)}</span>
+              <span className="min-w-0 break-words pt-0.5">{choice}</span>
             </button>
           </li>
         ))}
       </ul>
-      <button type="button" className="mt-3 self-start text-sm font-bold text-white/55 underline" disabled={Boolean(feedback)} onClick={() => void choose("unknown")}>I don&apos;t know</button>
+      <button type="button" className="mt-4 self-start text-sm font-black text-fg-3 underline-offset-4 hover:text-fg hover:underline" disabled={Boolean(feedback)} onClick={() => void choose("unknown")}>I don&apos;t know yet</button>
       {feedback ? (
-        <div className={`mt-auto rounded-3xl p-4 ${feedback.correct ? "bg-[#143024]" : "bg-[#3a1616]"}`}>
-          <p className="text-sm font-extrabold">{feedback.correct ? "Correct" : "Not quite"}</p>
-          <p className="mt-1 text-sm text-white/80">{feedback.explanation}</p>
+        <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
+          <p className={`text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>{feedback.correct ? "Correct!" : "Not quite. Here's the idea:"}</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">{feedback.explanation}</p>
           <button
             type="button"
-            className="mt-4 h-10 rounded-full bg-white px-4 text-sm font-extrabold text-black"
+            className="press mt-4 h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white"
             onClick={() => {
               setFeedback(null);
               setIndex((value) => value + 1);

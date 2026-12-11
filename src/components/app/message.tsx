@@ -19,24 +19,32 @@ export type Citation = {
   label?: string;
 };
 
-export function RichText({ body, onTerm }: { body: string; onTerm: (term: string, anchor: HTMLButtonElement) => void }) {
+export function RichText({ body, onTerm }: { body: string; onTerm: (term: string, anchor: HTMLElement) => void }) {
   const parts = body.split(/(\[\[[^\]]+\]\])/g);
   return (
-    <p className="whitespace-pre-wrap break-words text-[15px] leading-7">
+    <p className="whitespace-pre-wrap break-words text-[16px] leading-[1.75] text-fg">
       {parts.map((part, index) => {
         const match = /^\[\[(.+)\]\]$/.exec(part);
         if (!match) return <span key={index}>{part}</span>;
         const term = match[1] ?? part;
         return (
-          <button
+          // A span, not a button, so long terms wrap with the sentence. Still a keyboard-reachable control.
+          <span
             key={index}
-            type="button"
+            role="button"
+            tabIndex={0}
             data-testid="concept-term"
-            className="font-semibold text-[#f0a020] underline decoration-[#f0a020]/80 underline-offset-[3px]"
+            className="cursor-pointer rounded-sm font-black text-fg underline decoration-[#ff9a3d] decoration-[3px] underline-offset-[5px] [box-decoration-break:clone] transition-colors hover:bg-sun-soft"
             onClick={(event) => onTerm(term, event.currentTarget)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onTerm(term, event.currentTarget);
+              }
+            }}
           >
             {term}
-          </button>
+          </span>
         );
       })}
     </p>
@@ -52,10 +60,10 @@ export function CitationChips({ citations, onOpen }: { citations: Citation[]; on
           key={`${citation.documentId}-${citation.page}-${index}`}
           type="button"
           data-testid="citation-chip"
-          className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-[#2a2418] px-2.5 py-1 text-left text-xs font-bold text-[#f0a020]"
+          className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-chip px-3 py-1.5 text-left text-[13px] font-black text-fg transition-colors hover:bg-sun-soft"
           onClick={() => onOpen(citation)}
         >
-          <span aria-hidden>▤</span>
+          <svg viewBox="0 0 24 24" className="size-3.5 shrink-0 text-fg-3" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M7 3h7l5 5v13H7zM14 3v5h5" /></svg>
           <span className="truncate">{citation.label ?? `p. ${citation.page}`}</span>
         </button>
       ))}
@@ -96,15 +104,15 @@ export function ConceptPopover({
       <div
         data-testid="concept-popover"
         role="menu"
-        className="fixed z-50 w-52 overflow-hidden rounded-2xl border border-white/10 bg-[#2a2a2a] py-1.5 shadow-2xl"
+        className="msg-in fixed z-50 w-56 overflow-hidden rounded-2xl border border-hairline bg-surface p-1.5 shadow-[0_16px_40px_rgba(30,31,51,0.16)]"
         style={{ left, top }}
       >
-        <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-white/40">{term}</p>
-        <button type="button" role="menuitem" className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold hover:bg-white/5" onClick={() => onAsk(term)}>
-          <span aria-hidden>↳</span> Ask about it
+        <p className="truncate px-3 pb-1.5 pt-1 text-[12px] font-black uppercase tracking-wide text-fg-3">{term}</p>
+        <button type="button" role="menuitem" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-extrabold hover:bg-chip" onClick={() => onAsk(term)}>
+          How does it connect?
         </button>
-        <button type="button" role="menuitem" className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold hover:bg-white/5" onClick={() => onExplain(term)}>
-          <span aria-hidden>💡</span> Explain
+        <button type="button" role="menuitem" className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-extrabold hover:bg-chip" onClick={() => onExplain(term)}>
+          Explain it simply
         </button>
       </div>
     </>

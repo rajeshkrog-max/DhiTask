@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { announce, api, refreshShell } from "@/components/app/api";
+import { Icon } from "@/components/app/marks";
 import { useSource } from "@/components/app/source";
 
 type Question = {
@@ -101,32 +102,32 @@ export function PlacementCheck({ courseId }: { courseId: string }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  if (error) return <p className="p-6 text-sm text-red-300">{error}</p>;
-  if (!view) return <p className="p-6 text-sm text-white/50">Starting the check…</p>;
+  if (error) return <p className="p-6 text-sm text-danger">{error}</p>;
+  if (!view) return <p className="p-6 text-sm font-bold text-fg-3">Starting the check…</p>;
 
   if (view.finished && view.result && stood) {
     const result = view.result;
     return (
       <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-center px-4 py-10">
-        <p className="text-sm font-bold text-[#f5c518]">+{result.xp} XP</p>
-        <h1 className="mt-2 font-serif text-4xl tracking-tight">Here is where you stand</h1>
-        <p className="mt-2 text-white/60">{result.correct} of {result.asked} correct</p>
-        <ul className="mt-6 space-y-3">
+        <span className="msg-in w-fit rounded-full bg-sun-soft px-3.5 py-1.5 text-sm font-black text-amber-ink">+{result.xp} XP</span>
+        <h1 className="mt-2 text-[32px] font-black tracking-tight">Here is where you stand</h1>
+        <p className="mt-2 text-lg font-bold text-fg-2">{result.correct} of {result.asked} correct. Dhi will plan around your weak spots.</p>
+        <ul className="mt-6 space-y-4 rounded-3xl border border-hairline bg-surface p-6">
           {result.topics.map((topic) => (
             <li key={topic.id}>
-              <div className="mb-1 flex justify-between text-sm font-bold">
+              <div className="mb-1.5 flex justify-between text-[15px] font-black">
                 <span className="truncate pr-3">{topic.title}</span>
                 <span>{topic.solid}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full bg-[#f5c518]" style={{ width: `${topic.solid}%` }} />
+              <div className="h-2.5 overflow-hidden rounded-full bg-chip">
+                <div className={`bar-fill h-full rounded-full ${topic.solid >= 80 ? "bg-mint" : topic.solid > 0 ? "bg-[#f2a900]" : "bg-clay"}`} style={{ width: `${Math.max(3, topic.solid)}%` }} />
               </div>
             </li>
           ))}
         </ul>
         <div className="mt-8 flex flex-wrap gap-2">
-          <Link href={`/app/courses/${courseId}`} className="rounded-full bg-white px-4 py-2 text-sm font-extrabold text-black">Create material</Link>
-          <Link href={`/app/courses/${courseId}`} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold">Back to course</Link>
+          <Link href={`/app/plans/new?course=${courseId}`} className="press inline-flex h-12 items-center rounded-2xl bg-sun px-6 text-sm font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)]">Build my study plan</Link>
+          <Link href={`/app/courses/${courseId}`} className="press inline-flex h-12 items-center rounded-2xl bg-chip px-5 text-sm font-black">Back to course</Link>
         </div>
       </div>
     );
@@ -137,17 +138,17 @@ export function PlacementCheck({ courseId }: { courseId: string }) {
   const feedback = view.feedback;
 
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-4">
+    <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col px-4 py-6">
       <div className="flex items-center gap-3">
-        <Link href={`/app/courses/${courseId}`} className="grid size-9 place-items-center rounded-full bg-white/10" aria-label="Close check">✕</Link>
-        <div className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
-          <div className="h-full bg-[#f5c518]" style={{ width: `${(question.index / question.total) * 100}%` }} />
+        <Link href={`/app/courses/${courseId}`} className="grid size-11 place-items-center rounded-2xl border border-hairline bg-surface text-fg-2 hover:bg-chip" aria-label="Close check"><Icon name="close" /></Link>
+        <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-hairline">
+          <div className="h-full rounded-full bg-mint transition-all duration-500" style={{ width: `${(question.index / question.total) * 100}%` }} />
         </div>
-        <span className="text-xs font-bold text-white/60">{question.index} of {question.total}</span>
+        <span className="text-sm font-black text-fg-3">{question.index}/{question.total}</span>
       </div>
-      <p className="mt-6 inline-flex w-fit rounded-full bg-white/10 px-3 py-1 text-xs font-bold">{question.conceptTitle}</p>
-      <h1 data-testid="probe-question" className="mt-4 text-xl font-extrabold leading-snug sm:text-2xl">{question.prompt}</h1>
-      <ul className="mt-6 space-y-2">
+      <p className="mt-8 inline-flex w-fit rounded-full bg-sun-soft px-3 py-1.5 text-xs font-black uppercase tracking-wide text-amber-ink">{question.conceptTitle}</p>
+      <h1 data-testid="probe-question" className="mt-4 text-[24px] font-black leading-snug sm:text-[26px]">{question.prompt}</h1>
+      <ul className="mt-6 space-y-3">
         {question.choices.map((choice, index) => {
           const letter = String.fromCharCode(65 + index);
           const selected = picked === index;
@@ -156,29 +157,28 @@ export function PlacementCheck({ courseId }: { courseId: string }) {
               <button
                 type="button"
                 disabled={Boolean(feedback) || pending}
-                className={`flex w-full items-start gap-3 rounded-2xl border px-4 py-3 text-left text-sm font-semibold ${selected ? "border-white bg-white/10" : "border-white/10 bg-[#1c1c1c]"}`}
+                className={`group flex w-full items-start gap-4 rounded-2xl border-2 px-5 py-4 text-left text-base font-bold transition-all ${selected ? "border-indigo bg-indigo-soft" : "border-hairline bg-surface hover:-translate-y-0.5 hover:border-indigo"}`}
                 onClick={() => void answer(index)}
               >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-white/10 text-xs">{letter}</span>
-                <span className="min-w-0 flex-1 break-words">{choice}</span>
-                <span className="text-xs text-white/35">{index + 1}</span>
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-chip text-sm font-black text-fg-2 group-hover:bg-indigo-soft group-hover:text-indigo">{letter}</span>
+                <span className="min-w-0 flex-1 break-words pt-0.5">{choice}</span>
               </button>
             </li>
           );
         })}
       </ul>
-      <button type="button" className="mt-4 self-start text-sm font-bold text-white/60 underline" disabled={Boolean(feedback) || pending} onClick={() => void answer("unknown")}>
-        I don&apos;t know
+      <button type="button" className="mt-4 self-start text-sm font-black text-fg-3 underline-offset-4 hover:text-fg hover:underline" disabled={Boolean(feedback) || pending} onClick={() => void answer("unknown")}>
+        I don&apos;t know yet
       </button>
       {feedback ? (
-        <div className={`mt-auto rounded-3xl p-4 ${feedback.correct ? "bg-[#143024]" : "bg-[#3a1616]"}`}>
-          <p className="text-sm font-extrabold">{feedback.correct ? "Correct" : "Not quite"}</p>
-          <p className="mt-1 text-sm leading-relaxed text-white/80">{feedback.explanation}</p>
+        <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
+          <p className={`text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>{feedback.correct ? "Correct!" : "Not quite. Here's the idea:"}</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">{feedback.explanation}</p>
           {feedback.documentId && feedback.page ? (
             <button
               type="button"
               data-testid="citation-chip"
-              className="mt-3 rounded-full bg-black/30 px-3 py-1 text-xs font-bold text-[#f0a020]"
+              className="mt-3 rounded-full bg-surface px-3.5 py-2 text-[13px] font-black text-fg"
               onClick={() => openSource({ documentId: feedback.documentId!, page: feedback.page!, title: feedback.documentTitle ?? undefined })}
             >
               {feedback.documentTitle ?? "Notes"} · p. {feedback.page}
@@ -186,7 +186,7 @@ export function PlacementCheck({ courseId }: { courseId: string }) {
           ) : null}
           <button
             type="button"
-            className="mt-4 h-10 rounded-full bg-white px-4 text-sm font-extrabold text-black"
+            className="press mt-4 block h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white"
             onClick={() => {
               if (view.finished) {
                 setStood(true);

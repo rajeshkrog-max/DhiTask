@@ -51,12 +51,15 @@ export type TutorReply = {
   terms: string[];
 };
 
+/** Short words that carry no topic. Three-letter science terms (ATP, DNA, ETS) still count. */
+const FILLER = new Set(["the", "and", "for", "are", "was", "how", "why", "who", "its", "his", "her", "you", "can", "not", "but", "has", "had", "all", "one", "two", "get", "got", "use", "out", "our", "any", "hai", "kya", "aur", "toh", "mein", "made", "make"]);
+
 function tokens(text: string): Set<string> {
   return new Set(
     text
       .toLowerCase()
       .split(/[^a-z0-9]+/)
-      .filter((token) => token.length > 3),
+      .filter((token) => token.length > 2 && !FILLER.has(token)),
   );
 }
 

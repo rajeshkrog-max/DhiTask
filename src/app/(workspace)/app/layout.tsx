@@ -10,7 +10,7 @@ export const metadata = { title: "Dhi" };
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#121212]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas" />}>
       <Shell>{children}</Shell>
     </Suspense>
   );

@@ -14,7 +14,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { api } from "@/components/app/api";
-import { Avatar, DhiMark } from "@/components/app/marks";
+import { Avatar, DhiMark, Icon, type IconName } from "@/components/app/marks";
 import { SourceProvider } from "@/components/app/source";
 
 type Me = {
@@ -24,13 +24,12 @@ type Me = {
   level: number;
 };
 
-const NAV = [
-  { href: "/app", label: "Dhi", short: "Dhi", icon: "✦" },
-  { href: "/app/courses", label: "Courses", short: "Courses", icon: "▤" },
-  { href: "/app/plans", label: "Study plans", short: "Plans", icon: "☰" },
-  { href: "/app/exams", label: "Practice exams", short: "Exams", icon: "✎" },
-  { href: "/app/videos", label: "Videos", short: "Videos", icon: "▶" },
-  { href: "/app/leaderboard", label: "Leaderboard", short: "League", icon: "🏆" },
+const NAV: { href: string; label: string; short: string; icon: IconName }[] = [
+  { href: "/app", label: "Home", short: "Home", icon: "home" },
+  { href: "/app/courses", label: "Courses", short: "Courses", icon: "book" },
+  { href: "/app/plans", label: "Study plan", short: "Plan", icon: "calendar" },
+  { href: "/app/exams", label: "Practice exams", short: "Exams", icon: "check" },
+  { href: "/app/leaderboard", label: "League", short: "League", icon: "trophy" },
 ];
 
 function active(pathname: string, href: string) {
@@ -40,7 +39,7 @@ function active(pathname: string, href: string) {
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const focus = /\/probe$/.test(pathname) || pathname.startsWith("/app/artifacts/");
+  const focus = /\/probe$/.test(pathname) || /\/session\//.test(pathname) || pathname.startsWith("/app/artifacts/");
   const [me, setMe] = useState<Me | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -71,91 +70,92 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("dhirise:toast", onToast);
   }, []);
 
-  async function share() {
-    const url = window.location.href;
-    try {
-      if (navigator.share) await navigator.share({ title: "DHIRISE", url });
-      else await navigator.clipboard.writeText(url);
-      window.dispatchEvent(new CustomEvent("dhirise:toast", { detail: "Link copied" }));
-    } catch {
-      /* dismissed share sheet */
-    }
-  }
 
   return (
     <SourceProvider>
-      <div className="flex min-h-screen overflow-x-hidden bg-[#121212] text-white">
+      <div className="flex min-h-screen overflow-x-hidden bg-canvas text-fg">
         {focus ? null : (
-          <aside className="sticky top-0 hidden h-screen w-[232px] shrink-0 flex-col border-r border-white/8 bg-[#161616] px-3 py-4 lg:flex">
-            <Link href="/" className="px-2 text-lg font-extrabold tracking-tight">
-              DHIRISE
+          <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-hairline bg-surface px-4 py-6 lg:flex">
+            <Link href="/app" className="flex items-center gap-2.5 px-2">
+              <DhiMark className="size-9" />
+              <span className="text-[19px] font-black tracking-wide">DHIRISE</span>
             </Link>
-            <nav className="mt-6 flex flex-1 flex-col gap-1" aria-label="Workspace">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold ${active(pathname, item.href) ? "bg-white/10 text-white" : "text-white/70 hover:bg-white/5"}`}
-                >
-                  <span className="w-5 text-center" aria-hidden>
-                    {item.icon}
-                  </span>
-                  {item.label}
-                </Link>
-              ))}
+            <nav className="mt-8 flex flex-1 flex-col gap-1" aria-label="Workspace">
+              {NAV.map((item) => {
+                const on = active(pathname, item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-2xl px-3.5 py-3 text-[15px] font-extrabold transition-colors ${on ? "bg-sun-soft text-fg" : "text-fg-3 hover:bg-chip hover:text-fg"}`}
+                  >
+                    <Icon name={item.icon} className="size-5" />
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
-            <Link href="/#pricing" className="mb-3 flex items-center justify-between rounded-xl px-3 py-2 text-sm font-bold text-white/80 hover:bg-white/5">
-              Upgrade to <span className="rounded-md bg-[#f5c518] px-1.5 py-0.5 text-[10px] font-extrabold text-black">PRO</span>
-            </Link>
-            <div className="flex items-center gap-2 px-2 py-2">
-              <Avatar name={me?.user.name ?? "R"} className="size-9 text-sm" />
+            {me?.user.tier === "free" || !me ? (
+              <Link href="/#pricing" className="mb-4 flex flex-col gap-1 rounded-2xl bg-indigo-soft p-4 transition-transform hover:-translate-y-0.5">
+                <span className="text-sm font-black">Go Pro · ₹499/mo</span>
+                <span className="text-[13px] leading-snug text-fg-2">30 energy a day and smarter answers from Dhi.</span>
+              </Link>
+            ) : null}
+            <div className="flex items-center gap-3 rounded-2xl px-2 py-2">
+              <Avatar name={me?.user.name ?? "S"} className="size-10 text-sm" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-extrabold">{me?.user.name ?? "Student"}</p>
-                <p className="text-xs capitalize text-white/50">{me?.user.tier ?? "free"}</p>
+                <p className="truncate text-sm font-black">{me?.user.name ?? "Student"}</p>
+                <p className="text-xs font-bold capitalize text-fg-3">{me ? `${me.user.tier} · Level ${me.level}` : "free"}</p>
               </div>
             </div>
           </aside>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
           {focus ? null : (
-            <header className="sticky top-0 z-30 flex h-14 items-center justify-end gap-2 border-b border-white/8 bg-[#121212]/95 px-3 backdrop-blur sm:px-5">
-              <span className="mr-auto flex items-center gap-2 lg:hidden">
+            <header className="sticky top-0 z-30 flex h-16 items-center justify-end gap-2.5 bg-canvas/85 px-4 backdrop-blur-md sm:px-8">
+              <Link href="/app" className="mr-auto flex items-center gap-2 lg:hidden">
                 <DhiMark className="size-8" />
-                <span className="text-sm font-extrabold">DHIRISE</span>
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#2a2414] px-2.5 py-1 text-sm font-extrabold text-[#f5c518]" title="Energy left today">
-                ⚡{me?.energy.remaining ?? "·"}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#2a1c16] px-2.5 py-1 text-sm font-extrabold text-[#ff8a4a]" title="Day streak">
-                🔥{me?.streak ?? "·"}
-              </span>
-              <Link href="/app/upload" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-bold hover:bg-white/15">
-                <span aria-hidden>↑</span>
-                <span className="hidden sm:inline">Upload</span>
+                <span className="text-base font-black tracking-wide">DHIRISE</span>
               </Link>
-              <button type="button" className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-bold hover:bg-white/15" onClick={() => void share()}>
-                <span aria-hidden>↗</span>
-                <span className="hidden sm:inline">Share</span>
-              </button>
+              <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3.5 text-sm font-black" title="Day streak">
+                <Icon name="flame" className="size-4 text-[#ff7a1a]" />
+                {me?.streak ?? "·"}
+                <span className="hidden font-bold text-fg-3 sm:inline">day{me?.streak === 1 ? "" : "s"}</span>
+              </span>
+              <span className="inline-flex h-10 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3.5 text-sm font-black" title="Energy left today">
+                <Icon name="bolt" className="size-4 text-[#f2a900]" />
+                {me?.energy.remaining ?? "·"}
+                <span className="hidden font-bold text-fg-3 sm:inline">energy</span>
+              </span>
+              <Link href="/app/upload" className="press inline-flex h-10 items-center gap-1.5 rounded-full bg-fg px-4 text-sm font-black text-white transition-colors hover:bg-indigo">
+                <Icon name="upload" className="size-4" />
+                <span className="hidden sm:inline">Upload PDF</span>
+              </Link>
             </header>
           )}
-          <main id="main" className={`min-w-0 flex-1 ${focus ? "" : "pb-20 lg:pb-6"}`}>
+          <main id="main" className={`min-w-0 flex-1 ${focus ? "" : "pb-24 lg:pb-10"}`}>
             {children}
           </main>
         </div>
         {focus ? null : (
-          <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-white/10 bg-[#161616] px-1 py-1.5 lg:hidden" aria-label="Workspace">
-            {NAV.map((item) => (
-              <Link key={item.href} href={item.href} className={`flex min-w-0 flex-col items-center gap-0.5 px-0.5 py-1 text-[10px] font-bold ${active(pathname, item.href) ? "text-[#f5c518]" : "text-white/55"}`}>
-                <span aria-hidden>{item.icon}</span>
-                <span className="truncate">{item.short}</span>
-              </Link>
-            ))}
+          <nav className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-5 rounded-3xl border border-hairline bg-surface/95 px-1 py-1.5 shadow-[0_8px_30px_rgba(30,31,51,0.12)] backdrop-blur lg:hidden" aria-label="Workspace">
+            {NAV.map((item) => {
+              const on = active(pathname, item.href);
+              return (
+                <Link key={item.href} href={item.href} aria-current={on ? "page" : undefined} className={`flex min-w-0 flex-col items-center gap-0.5 rounded-2xl px-0.5 py-1.5 text-[11px] font-extrabold ${on ? "bg-sun-soft text-fg" : "text-fg-3"}`}>
+                  <Icon name={item.icon} className="size-5" />
+                  <span className="truncate">{item.short}</span>
+                </Link>
+              );
+            })}
           </nav>
         )}
         {toast ? (
-          <div role="status" className="fixed bottom-20 left-1/2 z-[80] -translate-x-1/2 rounded-full bg-[#f5c518] px-4 py-2 text-sm font-extrabold text-black shadow-lg lg:bottom-6">
-            {toast}
+          <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[80] flex justify-center lg:bottom-8">
+            <div role="status" className="rise-in rounded-full bg-fg px-5 py-2.5 text-sm font-black text-white shadow-xl">
+              {toast}
+            </div>
           </div>
         ) : null}
       </div>

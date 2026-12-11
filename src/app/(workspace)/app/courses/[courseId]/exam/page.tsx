@@ -1,13 +1,24 @@
-/** `/app/courses/:courseId/exam` — short whole-course paper. */
+/**
+ * `/app/courses/:courseId/exam` — short whole-course paper.
+ *
+ * Params are read inside <Suspense> so the shell can stream first
+ * (required with `cacheComponents`).
+ */
 import { Suspense } from "react";
 
 import { ExamRunner } from "@/components/app/screens";
 
-export default async function CourseExamPage({ params }: { params: Promise<{ courseId: string }> }) {
-  const { courseId } = await params;
+type Params = Promise<{ courseId: string }>;
+
+export default function CourseExamPage({ params }: { params: Params }) {
   return (
-    <Suspense fallback={<p className="p-6 text-sm text-white/50">Building the paper…</p>}>
-      <ExamRunner courseId={courseId} />
+    <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+      <Resolved params={params} />
     </Suspense>
   );
+}
+
+async function Resolved({ params }: { params: Params }) {
+  const { courseId } = await params;
+  return <ExamRunner courseId={courseId} />;
 }

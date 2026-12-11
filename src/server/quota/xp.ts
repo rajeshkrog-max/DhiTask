@@ -60,17 +60,7 @@ export function awardXp(input: {
   return { awarded: 0, reason: "daily_cap" };
 }
 
-export function levelFromXp(xp: number): { level: number; intoLevel: number; need: number } {
-  let level = 1;
-  let remaining = Math.max(0, Math.floor(xp));
-  let need = 80;
-  while (remaining >= need) {
-    remaining -= need;
-    level += 1;
-    need += 20;
-  }
-  return { level, intoLevel: remaining, need };
-}
+export { levelFromXp } from "@/lib/level";
 
 /**
  * Consecutive Kolkata days with XP, ending today if today has XP,

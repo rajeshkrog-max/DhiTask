@@ -17,19 +17,21 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { announce, api, refreshShell } from "@/components/app/api";
-import { DhiMark, SolidRing } from "@/components/app/marks";
+import { DhiMark, Icon, SolidRing } from "@/components/app/marks";
 
 type Topic = {
   id: string;
   title: string;
   summary: string;
   solid: number;
+  pageStart: number | null;
+  pageEnd: number | null;
   documentTitle: string;
   materials: { id: string; kind: string; title: string }[];
 };
 
 type MapData = {
-  course: { id: string; title: string; examLabel: string; solid: number };
+  course: { id: string; title: string; examLabel: string; examTrack: string; classLevel: string | null; solid: number; daysToExam: number };
   solid: number;
   weakest: { id: string; title: string; solid: number } | null;
   topics: Topic[];
@@ -37,18 +39,27 @@ type MapData = {
 };
 
 const TILES = [
-  { kind: "quiz", label: "Quiz" },
-  { kind: "flashcards", label: "Flashcards" },
-  { kind: "guide", label: "Study guide" },
-  { kind: "video", label: "Video" },
+  { kind: "quiz", label: "Quiz", icon: "quiz" },
+  { kind: "flashcards", label: "Flashcards", icon: "cards" },
+  { kind: "guide", label: "Study guide", icon: "guide" },
 ] as const;
+
+function status(solid: number) {
+  if (solid === 0) return "Not started";
+  if (solid >= 80) return "Strong";
+  return "Getting there";
+}
+
+function pages(topic: Topic) {
+  if (!topic.pageStart) return null;
+  return topic.pageEnd && topic.pageEnd !== topic.pageStart ? `p. ${topic.pageStart}–${topic.pageEnd}` : `p. ${topic.pageStart}`;
+}
 
 export function CourseMap({ courseId }: { courseId: string }) {
   const router = useRouter();
   const [data, setData] = useState<MapData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [notice, setNotice] = useState(true);
+  const [menuFor, setMenuFor] = useState<string | null>(null);
   const [modal, setModal] = useState<{ topic: Topic; kind: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -56,10 +67,7 @@ export function CourseMap({ courseId }: { courseId: string }) {
     let cancelled = false;
     void api<MapData>(`/api/v1/courses/${courseId}/map`)
       .then((row) => {
-        if (!cancelled) {
-          setData(row);
-          setOpenId(row.weakest?.id ?? row.topics[0]?.id ?? null);
-        }
+        if (!cancelled) setData(row);
       })
       .catch((reason: Error) => {
         if (!cancelled) setError(reason.message);
@@ -85,148 +93,160 @@ export function CourseMap({ courseId }: { courseId: string }) {
     router.push(`/app/courses/${courseId}/session/${opened.sessionId}?q=${encodeURIComponent(prompt)}`);
   }
 
-  if (error) return <p className="p-6 text-sm text-red-300">{error}</p>;
-  if (!data) return <p className="p-6 text-sm text-white/50">Opening your course…</p>;
+  if (error) return <p className="p-6 text-sm text-danger">{error}</p>;
+  if (!data) return <PageSkeleton />;
 
   const weakest = data.weakest;
+  const ordered = [...data.topics].sort((a, b) => a.solid - b.solid);
+  const suggestions = weakest
+    ? ["Explain my weakest topic simply", "Give me a real-life example", "Quiz me on what I keep getting wrong", "Hinglish mein samjhao"]
+    : ["Summarise this chapter", "Quiz me"];
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6">
-      <div className="flex items-center gap-2">
-        <Link href="/app/courses" className="grid size-8 place-items-center rounded-full text-white/70 hover:bg-white/10" aria-label="Back to courses">
-          ←
+    <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-2 sm:px-8">
+      <header className="rise-in flex flex-wrap items-center gap-4">
+        <Link href="/app/courses" className="grid size-11 place-items-center rounded-2xl border border-hairline bg-surface text-fg transition-colors hover:bg-chip" aria-label="Back to courses">
+          <Icon name="back" />
         </Link>
-        <h1 className="truncate text-lg font-extrabold">My course</h1>
-        <Link href="/app/upload" className="ml-auto shrink-0 text-xs font-bold text-[#f0a020]">Upload PDF</Link>
-      </div>
-      <nav className="mt-3 flex gap-4 overflow-x-auto border-b border-white/10 text-sm font-bold text-white/55" aria-label="Course">
-        <span className="shrink-0 border-b-2 border-white pb-2 text-white">Overview</span>
-        <Link className="shrink-0 pb-2 hover:text-white" href={`/app/courses/${courseId}/plan`}>Study plan</Link>
-        <a className="shrink-0 pb-2 hover:text-white" href="#topics">Materials</a>
-        <Link className="shrink-0 pb-2 hover:text-white" href={`/app/courses/${courseId}/exam`}>Practice exams</Link>
-        <Link className="shrink-0 pb-2 hover:text-white" href={`/app/courses/${courseId}/probe`}>More</Link>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-mint-soft px-2.5 py-1 text-xs font-black uppercase tracking-wide text-mint-ink">
+              {data.course.examTrack}{data.course.classLevel ? ` · ${data.course.classLevel}` : ""}
+            </span>
+            <span className="text-sm font-bold text-fg-3">{data.course.examLabel}</span>
+          </div>
+          <h1 className="mt-1.5 text-[24px] font-black leading-tight tracking-tight sm:text-3xl">{data.course.title}</h1>
+        </div>
+      </header>
+
+      <nav className="mt-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-hairline bg-surface p-1.5" aria-label="Course">
+        <span className="shrink-0 rounded-xl bg-fg px-4 py-2 text-sm font-black text-white">Topics</span>
+        <Link className="shrink-0 rounded-xl px-4 py-2 text-sm font-extrabold text-fg-3 transition-colors hover:bg-chip hover:text-fg" href={`/app/courses/${courseId}/plan`}>Study plan</Link>
+        <Link className="shrink-0 rounded-xl px-4 py-2 text-sm font-extrabold text-fg-3 transition-colors hover:bg-chip hover:text-fg" href={`/app/courses/${courseId}/probe`}>Level check</Link>
+        <Link className="shrink-0 rounded-xl px-4 py-2 text-sm font-extrabold text-fg-3 transition-colors hover:bg-chip hover:text-fg" href={`/app/courses/${courseId}/exam`}>Mock exam</Link>
       </nav>
 
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
-          <section data-testid="course-hero" className="rounded-3xl border border-white/10 bg-[#1c1c1c] p-4 sm:p-6">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-              <SolidRing value={weakest?.solid ?? 0} size={84} />
-              <div className="min-w-0 flex-1">
-                <h2 className="font-serif text-2xl leading-tight tracking-tight sm:text-[1.7rem]">{weakest?.title ?? data.course.title}</h2>
-                <p className="mt-1 text-sm text-white/60">This is where you are least sure. Practise it until it sticks.</p>
-                {weakest ? (
-                  <button type="button" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-extrabold text-black" onClick={() => void practice(weakest.id)}>
-                    <span aria-hidden>▷</span> Practice
-                  </button>
-                ) : null}
-              </div>
-              <DhiMark className="hidden size-24 sm:block" />
-            </div>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <span className="text-xs font-bold text-white/70">{data.solid}% solid</span>
-              <div data-testid="solid-bar" className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
-                <div className="h-full rounded-full bg-[#f5c518]" style={{ width: `${data.solid}%` }} />
-              </div>
-              <span className="text-xs font-bold text-white/50">{data.course.examLabel}</span>
+      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          <section data-testid="course-hero" className="rise-in flex flex-col gap-5 rounded-[28px] border border-hairline bg-surface p-6 sm:flex-row sm:items-center">
+            <SolidRing value={data.solid} size={104} />
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-extrabold text-fg-3">Course mastery</p>
+              <h2 className="mt-1 text-[21px] font-black leading-snug">
+                {data.solid >= 80 ? "You are exam-ready. Keep it fresh." : weakest ? "One weak topic is holding you back." : "Let's start your first topic."}
+              </h2>
+              {weakest ? <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">Fix <b>{weakest.title}</b> next. Dhi will teach it from your own pages.</p> : null}
+              {weakest ? (
+                <button type="button" className="press mt-4 inline-flex items-center gap-2 rounded-2xl bg-sun px-6 py-3.5 text-[15px] font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] transition-transform hover:-translate-y-0.5" onClick={() => void practice(weakest.id)}>
+                  <Icon name="play" className="size-4" /> Fix weakest topic
+                </button>
+              ) : null}
+              <div data-testid="solid-bar" className="sr-only">{data.solid}% solid</div>
             </div>
           </section>
 
-          {notice ? (
-            <section className="rounded-2xl border border-white/10 bg-[#1a1a1a] p-4 text-sm text-white/70">
-              <p className="font-extrabold text-white">Your progress now counts every content slide</p>
-              <p className="mt-1">Title, outline, and closing slides do not. That is why your percentages can look lower. Nothing is lost.</p>
-              <button type="button" className="mt-3 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold" onClick={() => setNotice(false)}>
-                Got it
-              </button>
-            </section>
-          ) : null}
-
-          <section id="topics">
-            <h2 className="mb-2 text-sm font-extrabold">Topics</h2>
-            <p className="mb-3 text-xs text-white/45">All topics · {data.solid}% · {data.topics.length} topics</p>
-            <ul className="space-y-2">
-              {data.topics.map((topic) => {
-                const open = openId === topic.id;
+          <section id="topics" aria-labelledby="topics-title">
+            <h2 id="topics-title" className="text-lg font-black">
+              Topics <span className="text-sm font-bold text-fg-3">· weakest first</span>
+            </h2>
+            <ul className="mt-3 space-y-3">
+              {ordered.map((topic, index) => {
+                const next = weakest?.id === topic.id;
+                const where = pages(topic);
                 return (
-                  <li key={topic.id} data-testid="topic-row" className="overflow-hidden rounded-2xl border border-white/10 bg-[#1c1c1c]">
-                    <button type="button" className="flex w-full items-center gap-3 px-3 py-3 text-left" onClick={() => setOpenId(open ? null : topic.id)} aria-expanded={open}>
-                      <SolidRing value={topic.solid} size={42} />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-extrabold">{topic.title}</span>
-                        <span className="text-xs text-white/50">{topic.solid}% solid</span>
-                      </span>
-                      <span className="text-white/40" aria-hidden>{open ? "▴" : "▾"}</span>
-                    </button>
-                    {open ? (
-                      <div className="space-y-3 border-t border-white/8 px-3 py-3">
-                        <p className="text-sm leading-relaxed text-white/70">{topic.summary}</p>
-                        <p className="inline-flex max-w-full items-center gap-1 truncate rounded-full bg-white/8 px-2 py-1 text-[11px] font-bold text-white/70">
-                          ▤ {topic.documentTitle}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <Link href={`/app/courses/${courseId}/probe`} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold">Check</Link>
-                          <button type="button" className="rounded-full bg-white px-3 py-1.5 text-xs font-extrabold text-black" onClick={() => void practice(topic.id)}>Practice</button>
-                          <button type="button" className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold" onClick={() => void ask(topic.id, `Explain ${topic.title} simply and tell me which page it is on`)}>Ask Dhi</button>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          {TILES.map((tile) => {
-                            const existing = topic.materials.find((item) => item.kind === tile.kind);
-                            if (tile.kind === "video") {
-                              return (
-                                <Link key={tile.kind} href="/app/videos" className="rounded-xl bg-white/5 px-3 py-3 text-xs font-bold">
-                                  {tile.label}
-                                </Link>
-                              );
-                            }
-                            if (existing) {
-                              return (
-                                <Link key={tile.kind} href={`/app/artifacts/${existing.id}`} className="rounded-xl bg-white/5 px-3 py-3 text-xs font-bold">
-                                  {tile.label}
-                                </Link>
-                              );
-                            }
-                            return (
-                              <button key={tile.kind} type="button" className="rounded-xl bg-white/5 px-3 py-3 text-left text-xs font-bold" onClick={() => setModal({ topic, kind: tile.kind })}>
-                                {tile.label}
-                              </button>
-                            );
-                          })}
-                        </div>
+                  <li
+                    key={topic.id}
+                    data-testid="topic-row"
+                    className={`rise-in relative flex flex-wrap items-center gap-4 rounded-3xl bg-surface p-4 sm:p-5 ${next ? "border-2 border-sun" : "border border-hairline"}`}
+                    style={{ animationDelay: `${index * 60}ms` }}
+                  >
+                    <SolidRing value={topic.solid} size={56} />
+                    <div className="min-w-0 flex-1 basis-56">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-[17px] font-black">{topic.title}</h3>
+                        {next ? <span className="rounded-full bg-clay-soft px-2.5 py-0.5 text-[11px] font-black tracking-wide text-clay-ink">STUDY NEXT</span> : null}
                       </div>
-                    ) : null}
+                      <p className="mt-0.5 text-sm text-fg-3">
+                        {status(topic.solid)}{where ? ` · ${where}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={`press h-11 rounded-2xl px-5 text-sm font-black transition-colors ${next ? "bg-fg text-white hover:bg-indigo" : "bg-chip text-fg hover:bg-hairline"}`}
+                      onClick={() => void practice(topic.id)}
+                    >
+                      {topic.solid === 0 ? "Learn" : topic.solid >= 80 ? "Review" : "Practice"}
+                    </button>
+                    <div className="relative">
+                      <button
+                        type="button"
+                        aria-label={`More for ${topic.title}`}
+                        aria-expanded={menuFor === topic.id}
+                        className="grid size-11 place-items-center rounded-2xl border border-hairline text-fg-3 transition-colors hover:bg-chip hover:text-fg"
+                        onClick={() => setMenuFor(menuFor === topic.id ? null : topic.id)}
+                      >
+                        <Icon name="more" />
+                      </button>
+                      {menuFor === topic.id ? (
+                        <>
+                          <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setMenuFor(null)} />
+                          <div role="menu" className="rise-in absolute right-0 top-12 z-40 w-56 overflow-hidden rounded-2xl border border-hairline bg-surface p-1.5 shadow-[0_16px_40px_rgba(30,31,51,0.14)]">
+                            <button type="button" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-extrabold hover:bg-chip" onClick={() => void ask(topic.id, `Explain ${topic.title} simply`)}>
+                              <DhiMark className="size-5" /> Ask Dhi
+                            </button>
+                            {TILES.map((tile) => {
+                              const existing = topic.materials.find((item) => item.kind === tile.kind);
+                              return existing ? (
+                                <Link key={tile.kind} role="menuitem" href={`/app/artifacts/${existing.id}`} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-extrabold hover:bg-chip">
+                                  <Icon name={tile.icon} className="size-5 text-fg-3" /> {tile.label}
+                                </Link>
+                              ) : (
+                                <button key={tile.kind} type="button" role="menuitem" className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-extrabold hover:bg-chip" onClick={() => { setMenuFor(null); setModal({ topic, kind: tile.kind }); }}>
+                                  <Icon name={tile.icon} className="size-5 text-fg-3" /> New {tile.label.toLowerCase()}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </>
+                      ) : null}
+                    </div>
                   </li>
                 );
               })}
             </ul>
           </section>
 
-          <section className="mx-auto max-w-md rounded-3xl border border-dashed border-white/15 p-4 text-center">
-            <p className="text-sm font-extrabold">Practice exam for the whole course</p>
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <Link href={`/app/courses/${courseId}/exam`} className="rounded-full bg-white px-4 py-2 text-sm font-extrabold text-black">Practice exam</Link>
-              <Link href={`/app/courses/${courseId}/plan`} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold">Study plan{data.plan ? ` · ${data.plan.percent}%` : ""}</Link>
+          <section className="flex flex-wrap items-center gap-4 rounded-3xl bg-indigo-soft p-5">
+            <div className="min-w-0 flex-1 basis-60">
+              <h2 className="text-[17px] font-black">Ready to test yourself?</h2>
+              <p className="mt-0.5 text-sm text-fg-2">A mock exam across all {data.topics.length} topics, graded instantly.</p>
             </div>
+            <Link href={`/app/courses/${courseId}/exam`} className="press inline-flex h-11 items-center rounded-2xl bg-indigo px-5 text-sm font-black text-white transition-colors hover:bg-indigo-deep">Start mock exam</Link>
           </section>
         </div>
 
-        <aside className="min-w-0 rounded-3xl border border-white/10 bg-[#1a1a1a] p-4 lg:sticky lg:top-20">
-          <div className="flex items-center gap-2">
-            <DhiMark className="size-8" />
-            <p className="font-extrabold">Dhi</p>
+        <aside className="min-w-0 space-y-3 rounded-[28px] border border-hairline bg-surface p-5 lg:sticky lg:top-24">
+          <div className="flex items-center gap-3">
+            <DhiMark className="size-11" />
+            <div>
+              <p className="text-[17px] font-black">Ask Dhi</p>
+              <p className="text-[13px] font-bold text-fg-3">Answers only from your pages</p>
+            </div>
           </div>
-          <p className="mt-3 text-sm leading-relaxed text-white/65">Ask about a topic. Dhi answers from your PDF and underlines the concepts you can click.</p>
-          {weakest ? (
-            <button
-              type="button"
-              className="mt-4 w-full rounded-2xl bg-white/8 px-3 py-3 text-left text-sm font-semibold text-white/90"
-              onClick={() => void ask(weakest.id, `Explain ${weakest.title} simply and tell me which page it is on`)}
-            >
-              Explain {weakest.title} simply and tell me which page it is on
-            </button>
-          ) : null}
-          <Link href={`/app/courses/${courseId}/plan`} className="mt-4 block text-center text-xs font-bold text-[#f0a020]">
-            Open the study plan
+          <div className="flex flex-col gap-2 pt-1">
+            {suggestions.map((text) => (
+              <button
+                key={text}
+                type="button"
+                className="press rounded-2xl bg-chip px-4 py-3 text-left text-sm font-extrabold text-fg transition-colors hover:bg-sun-soft"
+                onClick={() => void ask(weakest?.id ?? data.topics[0]!.id, text)}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+          <Link href={`/app/courses/${courseId}/plan`} className="flex items-center justify-between rounded-2xl px-1 pt-2 text-sm font-black text-indigo">
+            Open study plan{data.plan ? ` · ${data.plan.percent}% done` : ""} <Icon name="arrow" className="size-4" />
           </Link>
         </aside>
       </div>
@@ -276,9 +296,9 @@ function MaterialModal({
   const [note, setNote] = useState("");
   const [proModel, setProModel] = useState(false);
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-fg/30 p-3 backdrop-blur-sm sm:items-center">
       <form
-        className="w-full max-w-md rounded-3xl bg-[#1e1e1e] p-5"
+        className="rise-in w-full max-w-md rounded-[28px] bg-surface p-6 shadow-2xl"
         onSubmit={(event) => {
           event.preventDefault();
           onCreate({ difficulty, count, note, proModel });
@@ -286,32 +306,43 @@ function MaterialModal({
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold capitalize">New {kind === "flashcards" ? "flashcards" : kind}</h2>
-            <p className="text-sm text-white/55">{topic.title}</p>
+            <h2 className="text-xl font-black">New {kind === "guide" ? "study guide" : kind}</h2>
+            <p className="text-sm text-fg-3">{topic.title}</p>
           </div>
-          <button type="button" className="rounded-full px-2 py-1 text-sm" onClick={onClose} aria-label="Close">✕</button>
+          <button type="button" className="grid size-10 place-items-center rounded-xl text-fg-3 hover:bg-chip" onClick={onClose} aria-label="Close"><Icon name="close" /></button>
         </div>
-        <label className="mt-4 block text-xs font-bold text-white/50">Difficulty
-          <select className="mt-1 w-full rounded-xl bg-black/40 px-3 py-2 text-sm" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
+        <label className="mt-4 block text-xs font-bold text-fg-3">Difficulty
+          <select className="mt-1 w-full rounded-xl border border-hairline bg-canvas px-3 py-2.5 text-sm font-semibold text-fg outline-none focus:border-indigo" value={difficulty} onChange={(event) => setDifficulty(event.target.value)}>
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
           </select>
         </label>
-        <label className="mt-3 block text-xs font-bold text-white/50">Count
-          <input className="mt-1 w-full rounded-xl bg-black/40 px-3 py-2 text-sm" type="number" min={3} max={20} value={count} onChange={(event) => setCount(Number(event.target.value))} />
+        <label className="mt-3 block text-xs font-bold text-fg-3">Count
+          <input className="mt-1 w-full rounded-xl border border-hairline bg-canvas px-3 py-2.5 text-sm font-semibold text-fg outline-none focus:border-indigo" type="number" min={3} max={20} value={count} onChange={(event) => setCount(Number(event.target.value))} />
         </label>
-        <label className="mt-3 block text-xs font-bold text-white/50">Note for Dhi
-          <textarea className="mt-1 w-full rounded-xl bg-black/40 px-3 py-2 text-sm" rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional focus for this set" />
+        <label className="mt-3 block text-xs font-bold text-fg-3">Note for Dhi
+          <textarea className="mt-1 w-full rounded-xl border border-hairline bg-canvas px-3 py-2.5 text-sm font-semibold text-fg outline-none focus:border-indigo" rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="Optional focus for this set" />
         </label>
         <label className="mt-3 flex items-center justify-between text-sm font-bold">
           Pro model
           <input type="checkbox" checked={proModel} onChange={(event) => setProModel(event.target.checked)} />
         </label>
-        <button type="button" disabled={busy} className="mt-5 h-11 w-full rounded-full bg-[#f5c518] text-sm font-extrabold text-black disabled:opacity-60" onClick={() => onCreate({ difficulty, count, note, proModel })}>
-          {busy ? "Creating…" : "Create · ⚡1"}
+        <button type="button" disabled={busy} className="press mt-6 h-12 w-full rounded-2xl bg-sun text-[15px] font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] disabled:opacity-60" onClick={() => onCreate({ difficulty, count, note, proModel })}>
+          {busy ? "Creating…" : "Create · uses 1 energy"}
         </button>
       </form>
+    </div>
+  );
+}
+
+export function PageSkeleton() {
+  return (
+    <div className="mx-auto w-full max-w-6xl animate-pulse space-y-5 px-4 pt-4 sm:px-8" aria-busy="true" aria-label="Loading">
+      <div className="h-10 w-2/3 rounded-2xl bg-chip" />
+      <div className="h-36 rounded-[28px] bg-chip" />
+      <div className="h-24 rounded-3xl bg-chip" />
+      <div className="h-24 rounded-3xl bg-chip" />
     </div>
   );
 }
