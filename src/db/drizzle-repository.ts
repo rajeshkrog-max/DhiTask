@@ -12,7 +12,7 @@
  */
 import "server-only";
 
-import { and, eq, gte, inArray, lt } from "drizzle-orm";
+import { and, count, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 
 import { DEMO_USER_ID } from "@/lib/demo-ids";
@@ -265,6 +265,21 @@ export class DrizzleRepository implements DhiriseRepository {
       .from(energyEvents)
       .where(and(eq(energyEvents.userId, userId), eq(energyEvents.usedOn, usedOn)));
     return rows.map(energyRecord);
+  }
+
+  async spendEnergy(event: EnergyEventRecord, limit: number): Promise<{ spent: boolean; used: number }> {
+    return this.db.transaction(async (tx) => {
+      // Serialise spends per user and day across every server instance.
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`energy:${event.userId}:${event.usedOn}`}))`);
+      const [row] = await tx
+        .select({ used: count() })
+        .from(energyEvents)
+        .where(and(eq(energyEvents.userId, event.userId), eq(energyEvents.usedOn, event.usedOn)));
+      const used = Number(row?.used ?? 0);
+      if (used >= limit) return { spent: false, used };
+      await tx.insert(energyEvents).values(energyValues(event));
+      return { spent: true, used: used + 1 };
+    });
   }
 
   async insertEnergy(event: EnergyEventRecord): Promise<InsertResult> {

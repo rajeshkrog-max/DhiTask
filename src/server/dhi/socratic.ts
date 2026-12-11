@@ -81,10 +81,15 @@ function wrapTerms(sentence: string, terms: string[]): { text: string; used: str
   const ordered = [...terms].sort((a, b) => b.length - a.length);
   for (const term of ordered) {
     if (term.length < 4) continue;
-    const pattern = new RegExp(`\\b(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "i");
-    if (!pattern.test(text)) continue;
     if (text.includes(`[[${term}]]`)) continue;
-    text = text.replace(pattern, `[[${term}]]`);
+    const pattern = new RegExp(`\\b(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "i");
+    // Only look outside existing [[...]] markers, so a shorter term never
+    // lands inside a longer one that was already wrapped ([[[[a]] b]]).
+    const parts = text.split(/(\[\[[^\]]*\]\])/);
+    const target = parts.findIndex((part) => !part.startsWith("[[") && pattern.test(part));
+    if (target === -1) continue;
+    parts[target] = parts[target].replace(pattern, `[[${term}]]`);
+    text = parts.join("");
     used.push(term);
   }
   return { text, used };
@@ -101,6 +106,19 @@ function hinglishFrame(english: string): string {
     .replace(/\bproduces\b/gi, "banata hai");
 }
 
+/** Words that say how to ask, not what to ask about. English and common Hinglish. */
+const QUESTION_WORDS = new Set([
+  "what", "when", "where", "which", "whose", "does", "explain", "tell", "about", "please", "simply", "simple",
+  "again", "more", "this", "that", "these", "those", "topic", "help", "understand", "detail", "details",
+  "with", "from", "have", "there", "their", "they", "your", "page", "kahan", "kaise", "kyun", "kyon", "samjhao",
+  "samjha", "batao", "bata", "hota", "hoti", "hote", "kaun", "kitna", "kitne", "matlab", "mujhe", "kuch",
+]);
+
+function overlap(sentence: string, asked: string[]): number {
+  const words = tokens(sentence);
+  return asked.reduce((sum, token) => sum + (words.has(token) ? 1 : 0), 0);
+}
+
 export function composeSocraticReply(input: {
   language: TutorLanguage;
   userText: string;
@@ -108,28 +126,58 @@ export function composeSocraticReply(input: {
   pages: TutorPage[];
   warmup?: { correct: number; total: number } | null;
 }): TutorReply {
-  const query = tokens(`${input.userText} ${input.concepts.map((concept) => concept.title).join(" ")}`);
-  const ranked = [...input.pages].sort((a, b) => scorePage(b, query) - scorePage(a, query) || a.page - b.page);
-  const chosen = ranked.filter((page) => scorePage(page, query) > 0).slice(0, 2);
-  const pages = chosen.length > 0 ? chosen : ranked.slice(0, 2);
-
   const glossary = input.concepts.flatMap((concept) => [concept.title, ...concept.terms]);
   const usedTerms = new Set<string>();
   const citations: TutorCitation[] = [];
   const sourced: string[] = [];
 
-  for (const page of pages) {
-    const sentence = sentences(page.text)[0];
-    if (!sentence) continue;
+  // Rank individual sentences by how many of the student's own words they share,
+  // so the reply answers what was asked instead of always reading page one.
+  const asked = [...tokens(input.userText)].filter((token) => !QUESTION_WORDS.has(token));
+  const candidates = input.pages.flatMap((page) =>
+    sentences(page.text).map((sentence, position) => ({ page, sentence, position, score: overlap(sentence, asked) })),
+  );
+  const best = Math.max(0, ...candidates.map((candidate) => candidate.score));
+  const offTopic = asked.length > 0 && best === 0;
+
+  let picked: typeof candidates = [];
+  if (best > 0) {
+    picked = [...candidates]
+      .filter((candidate) => candidate.score > 0)
+      .sort((a, b) => b.score - a.score || a.page.page - b.page.page || a.position - b.position)
+      .slice(0, 3);
+  } else if (!offTopic) {
+    // A generic ask ("explain this") — open with the topic's first sourced lines.
+    const query = tokens(input.concepts.map((concept) => concept.title).join(" "));
+    const ranked = [...input.pages].sort((a, b) => scorePage(b, query) - scorePage(a, query) || a.page - b.page);
+    picked = ranked
+      .slice(0, 2)
+      .map((page) => ({ page, sentence: sentences(page.text)[0], position: 0, score: 0 }))
+      .filter((candidate) => Boolean(candidate.sentence));
+  }
+
+  for (const { page, sentence } of picked) {
     const wrapped = wrapTerms(input.language === "hinglish" ? hinglishFrame(sentence) : sentence, glossary);
     for (const term of wrapped.used) usedTerms.add(term);
     sourced.push(wrapped.text);
-    citations.push({
-      documentId: page.documentId,
-      page: page.page,
-      quote: sentence.slice(0, 180),
-      label: `${page.documentTitle} · p. ${page.page}`,
-    });
+    if (!citations.some((citation) => citation.documentId === page.documentId && citation.page === page.page)) {
+      citations.push({
+        documentId: page.documentId,
+        page: page.page,
+        quote: sentence.slice(0, 180),
+        label: `${page.documentTitle} · p. ${page.page}`,
+      });
+    }
+  }
+
+  if (offTopic) {
+    const topic = input.concepts[0]?.title;
+    sourced.push(
+      input.language === "hinglish"
+        ? `Yeh mujhe tumhare notes mein nahi mila${topic ? `, jo [[${topic}]] ke baare mein hain` : ""}. Main sirf tumhare PDF se padhata hoon, toh is topic se related kuch poocho.`
+        : `I could not find that in your notes${topic ? ` for [[${topic}]]` : ""}. I only teach from your PDF, so ask me something about this topic.`,
+    );
+    if (topic) usedTerms.add(topic);
   }
 
   const titles = input.concepts.map((concept) => concept.title).filter(Boolean);

@@ -74,6 +74,12 @@ export interface DhiriseRepository {
 
   listEnergy(userId: string, usedOn: string): Promise<EnergyEventRecord[]>;
   insertEnergy(event: EnergyEventRecord): Promise<InsertResult>;
+  /**
+   * Count today's energy and record one more unit in a single atomic step.
+   * Returns `spent: false` when `limit` is already reached. Two parallel
+   * requests can never both take the last unit.
+   */
+  spendEnergy(event: EnergyEventRecord, limit: number): Promise<{ spent: boolean; used: number }>;
 
   listPlans(userId: string): Promise<PlanRecord[]>;
   getPlan(id: string): Promise<PlanRecord | null>;

@@ -17,6 +17,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { getRepository } from "@/db";
+import { kolkataDate } from "@/lib/dates";
 import type { ExamTrack } from "@/db/records";
 import { extractConceptsFromPages } from "@/server/pdf/concepts";
 import { extractPdfPages } from "@/server/pdf/parse";
@@ -37,6 +38,7 @@ export async function uploadPdf(input: {
   if (input.bytes.byteLength === 0) return fail("invalid_input", "Choose a PDF to upload.", 400);
   if (input.bytes.byteLength > MAX_BYTES) return fail("invalid_input", "PDFs need to be 12 MB or smaller.", 400);
   if (!input.fileName.toLowerCase().endsWith(".pdf")) return fail("invalid_input", "Upload a .pdf file.", 400);
+  if (input.examDate < kolkataDate()) return fail("invalid_input", "Pick an exam date that is still ahead.", 400);
 
   let pages: { page: number; text: string }[];
   try {

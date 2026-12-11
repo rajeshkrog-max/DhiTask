@@ -82,6 +82,27 @@ export async function buildCoursePlan(input: {
     createdAt: now,
   }));
   const countable = tasks.filter((task) => task.activity !== "exam_day");
+
+  // Reserve the energy atomically before saving anything. The check above is
+  // only a fast path; parallel requests are settled here.
+  let usedAfter = spent.length;
+  if (charge) {
+    const reserved = await repo.spendEnergy(
+      {
+        id: randomUUID(),
+        userId: input.userId,
+        documentId: null,
+        reason: "plan",
+        refId: planId,
+        usedOn: bounds.usedOn,
+        createdAt: now,
+      },
+      ENERGY_LIMITS[user.tier] - (PLAN_ENERGY_COST - 1),
+    );
+    if (!reserved.spent) return fail("energy_exceeded", "Today's energy is used up. It refills at midnight IST.", 429);
+    usedAfter = reserved.used;
+  }
+
   await repo.insertPlan(
     {
       id: planId,
@@ -102,19 +123,10 @@ export async function buildCoursePlan(input: {
   await repo.updateCourse(input.courseId, { examDate: input.examDate, updatedAt: now });
 
   if (charge) {
-    await repo.insertEnergy({
-      id: randomUUID(),
-      userId: input.userId,
-      documentId: null,
-      reason: "plan",
-      refId: planId,
-      usedOn: bounds.usedOn,
-      createdAt: now,
-    });
     await grantBonusXp({ userId: input.userId, amount: PLAN_BUILT_XP, dedupeKey: `plan:${planId}`, kind: "plan" });
   }
 
-  const energyRemaining = quotaAfter(ENERGY_LIMITS[user.tier], spent.length, charge ? 1 : 0);
+  const energyRemaining = quotaAfter(ENERGY_LIMITS[user.tier], usedAfter, 0);
   return { ok: true, data: { planId, sessionCount: tasks.length, energyRemaining } };
 }
 

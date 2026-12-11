@@ -33,7 +33,6 @@ Codes: `unauthorized` 401, `not_found` 404, `invalid_input` 400, `energy_exceede
 | GET | `/api/v1/artifacts/:id` | — | cards or questions or guide |
 | POST | `/api/v1/artifacts/:id/review` | `{ cardId, grade: "right"\|"wrong" }` | mastery + xp |
 | POST | `/api/v1/artifacts/:id/quiz` | `{ questionId, choice }` | `{ correct, explanation, page }` |
-| POST | `/api/v1/concept-events` | `{ conceptId, courseId, source, outcome, itemId, dedupeKey? }` | grade result |
 | GET | `/api/v1/leaderboard` | — | Bronze rows, live XP on the signed-in row |
 | GET/POST | `/api/v1/videos` | — | monthly preview; POST spends one grant |
 | GET | `/api/v1/documents/:id/pages/:page` | — | `{ title, page, pageCount, text }` |
@@ -41,7 +40,9 @@ Codes: `unauthorized` 401, `not_found` 404, `invalid_input` 400, `energy_exceede
 
 `examTrack`: `cbse | icse | neet | jee | upsc | university`. `goal`: `short_quiz | test | final_exam | just_learning`. `source`: `placement | warmup | flashcard | quiz`. `outcome`: `correct | incorrect | unknown`. Weekdays are `0` Sunday … `6` Saturday.
 
-## Mastery (`concept-events`)
+## Mastery
+
+There is no public route that records a grade. Every answer is graded on the server (placement, warm-up, exam, quiz, flashcard routes) and then written as a concept event, so the browser cannot report its own result.
 
 Score is 0–1. `% solid` is `round(score * 100)`. Course solid is the unweighted mean of topic scores.
 

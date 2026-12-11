@@ -23,6 +23,7 @@ import {
   KREBS_ID,
 } from "@/lib/demo-ids";
 import type { PageRecord, QuestionRecord, StoreData } from "@/db/records";
+import { placeAnswer } from "@/server/pdf/questions";
 
 export const DEMO_PAGE_TEXT: { page: number; text: string }[] = [
   {
@@ -57,6 +58,11 @@ function question(
   explanation: string,
   sourcePage: number,
 ): QuestionRecord {
+  // Spread MCQ answers across A–D so the demo cannot be passed by always picking A.
+  const placed =
+    format === "mcq"
+      ? placeAnswer(choices[answerIndex], choices.filter((_, index) => index !== answerIndex), `${id}|${prompt}`)
+      : { choices, answerIndex };
   return {
     id,
     conceptId,
@@ -64,8 +70,8 @@ function question(
     pool: "both",
     format,
     prompt,
-    choices,
-    answerIndex,
+    choices: placed.choices,
+    answerIndex: placed.answerIndex,
     explanation,
     sourcePage,
     sortOrder,

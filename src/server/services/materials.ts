@@ -58,6 +58,25 @@ export async function createMaterial(input: {
   const quiz = input.kind === "quiz" ? buildQuiz(concept, questions, count, id) : [];
   const guide = input.kind === "guide" ? buildGuide(concept, input.note) : null;
 
+  // Reserve the energy atomically before saving; the check above is a fast path.
+  let usedAfter = spent.length;
+  if (charge) {
+    const reserved = await repo.spendEnergy(
+      {
+        id: randomUUID(),
+        userId: input.userId,
+        documentId: concept.documentId,
+        reason: "material",
+        refId: id,
+        usedOn: bounds.usedOn,
+        createdAt: now,
+      },
+      ENERGY_LIMITS[user.tier] - (MATERIAL_ENERGY_COST - 1),
+    );
+    if (!reserved.spent) return fail("energy_exceeded", "Today's energy is used up. It refills at midnight IST.", 429);
+    usedAfter = reserved.used;
+  }
+
   await repo.insertMaterial(
     {
       id,
@@ -76,21 +95,9 @@ export async function createMaterial(input: {
     quiz,
   );
 
-  if (charge) {
-    await repo.insertEnergy({
-      id: randomUUID(),
-      userId: input.userId,
-      documentId: concept.documentId,
-      reason: "material",
-      refId: id,
-      usedOn: bounds.usedOn,
-      createdAt: now,
-    });
-  }
-
   return {
     ok: true,
-    data: { id, energyRemaining: quotaRemaining(ENERGY_LIMITS[user.tier], spent.length + (charge ? 1 : 0)) },
+    data: { id, energyRemaining: quotaRemaining(ENERGY_LIMITS[user.tier], usedAfter) },
   };
 }
 

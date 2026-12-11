@@ -54,15 +54,6 @@ export const reviewSchema = z.object({
   grade: z.enum(["right", "wrong"]),
 });
 
-export const conceptEventSchema = z.object({
-  conceptId: z.string().min(1),
-  courseId: z.string().min(1),
-  source: z.enum(["placement", "warmup", "flashcard", "quiz"]),
-  outcome: z.enum(["correct", "incorrect", "unknown"]),
-  itemId: z.string().min(1),
-  dedupeKey: z.string().min(1).optional(),
-});
-
 export const openSessionSchema = z.object({
   conceptId: z.string().min(1),
   language: languageSchema.optional().default("english"),

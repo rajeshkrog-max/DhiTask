@@ -257,6 +257,16 @@ export class JsonRepository implements DhiriseRepository {
     return this.read((store) => store.energyEvents.filter((event) => event.userId === userId && event.usedOn === usedOn));
   }
 
+  spendEnergy(event: Parameters<DhiriseRepository["spendEnergy"]>[0], limit: number) {
+    // `write` runs jobs one at a time, so the count and the push cannot interleave.
+    return this.write((store) => {
+      const used = store.energyEvents.filter((row) => row.userId === event.userId && row.usedOn === event.usedOn).length;
+      if (used >= limit) return { spent: false, used };
+      store.energyEvents.push(event);
+      return { spent: true, used: used + 1 };
+    });
+  }
+
   insertEnergy(event: Parameters<DhiriseRepository["insertEnergy"]>[0]): Promise<InsertResult> {
     return this.write((store) => {
       const clash = store.energyEvents.some(
