@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Product direction:** the student journey we build to is in [PRODUCT_FLOW.md](PRODUCT_FLOW.md) (subjects → chapters, 7-day trial, adaptive plan, prepared notes). Where this roadmap and PRODUCT_FLOW disagree, PRODUCT_FLOW wins.
+
 Where DHIRISE stands against its original blueprint (the StudyPDF
 reverse-engineering dossier, first draft) and what we build next, in order.
 Update this file when a step ships or the order changes; record the reason in
