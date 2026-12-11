@@ -1,19 +1,24 @@
 /**
- * Liveness probe. Reports that the process is up and that Postgres and
- * auth are intentionally not connected in this milestone. No secrets.
+ * Liveness probe.
+ *
+ * Reports which database adapter and which auth mode this process will use.
+ * It does not open Postgres and does not return secrets.
+ * `json` + `demo` is the zero-config local mode.
  */
-import { NextResponse } from "next/server";
+import { connection } from "next/server";
 
-import type { ApiSuccess, HealthDTO } from "@/types/api";
+import { isDatabaseConfigured } from "@/db";
+import { isBetterAuthConfigured } from "@/server/auth/better-auth";
+import { jsonOk } from "@/server/http";
+import type { HealthDTO } from "@/types/api";
 
-export function GET() {
-  const body: ApiSuccess<HealthDTO> = {
-    ok: true,
-    data: {
-      service: "dhirise",
-      database: "not_connected",
-      auth: "not_connected",
-    },
+
+export async function GET() {
+  await connection();
+  const data: HealthDTO = {
+    service: "dhirise",
+    database: isDatabaseConfigured() ? "postgres" : "json",
+    auth: isBetterAuthConfigured() ? "better-auth" : "demo",
   };
-  return NextResponse.json(body);
+  return jsonOk(data);
 }

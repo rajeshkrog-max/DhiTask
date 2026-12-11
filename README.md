@@ -33,6 +33,9 @@ Do not create a `.env` file for this. Copy `.env.example` only when you wire Pos
 | `pnpm start` | Serve the production build |
 | `pnpm typecheck` | `tsc --noEmit` |
 | `pnpm lint` | ESLint |
+| `pnpm test` | Unit tests (no network, no key) |
+| `pnpm eval` | Score the AI pipeline on the sample PDFs (needs an AI key; see eval/README.md) |
+| `pnpm exec drizzle-kit push` | Apply schema changes to Postgres after pulling |
 | `pnpm exec drizzle-kit generate` | Later. Writes SQL from `src/db/schema`. Not required to preview the site. |
 
 ## What you can click
@@ -59,6 +62,12 @@ src/server/               env reader and the API stub
 src/types/api.ts          request and response contract
 src/lib/landing-content.ts  marketing copy
 docs/ARCHITECTURE.md      how the pieces fit
+docs/AI_ARCHITECTURE.md   OCR, AI course builder, mistake tagging, roadmap
+docs/QUALITY.md           quality gate, test set, Report button, quality numbers
+docs/ROADMAP.md           status vs the blueprint and the build order
+eval/                     sample PDFs + `pnpm eval` scoring
+docs/CHANGELOG.md         what changed and why
+docs/decisions/           one record per design decision
 ```
 
 UI under `src/components` cannot import `@/db` or `@/server`. ESLint rejects it.

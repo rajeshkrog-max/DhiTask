@@ -20,7 +20,33 @@
   --color-forest: #1d4937;
   --color-forest-mid: #2c6a50;
   --color-forest-soft: #e6f2eb;
-  --font-sans: var(--font-nunito), "Nunito", ui-sans-serif, system-ui, sans-serif;
+  /* Workspace (student app): soft UI (neumorphism). Surfaces are the same
+     cool grey as the canvas and are lifted by a light and a dark shadow
+     (see .neu below and docs/decisions/0006-soft-ui.md). */
+  --color-canvas: #e9edf3;
+  --color-surface: #eef1f6;
+  --color-hairline: #dde2ea;
+  --color-hairline-strong: #c9d0db;
+  --color-chip: #e2e7ee;
+  --color-fg: #262a3d;
+  --color-fg-2: #454b63;
+  --color-fg-3: #5c6279;
+  --color-sun: #ffbf3c;
+  --color-sun-deep: #e09a12;
+  --color-sun-soft: #fbedc9;
+  --color-amber-ink: #7a5300;
+  --color-indigo: #4b4fd8;
+  --color-indigo-deep: #3a3db8;
+  --color-indigo-soft: #e3e5fb;
+  --color-mint: #1f9d5b;
+  --color-mint-ink: #146c3f;
+  --color-mint-soft: #dcf1e5;
+  --color-clay: #c2410c;
+  --color-clay-ink: #9a3412;
+  --color-clay-soft: #fbe3d4;
+  --color-danger: #b42318;
+  --color-danger-soft: #fbe5e5;
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
 }
 
@@ -110,9 +136,277 @@ body {
   transform: scale(0.98);
 }
 
+/* Workspace (behind login). The marketing page stays on warm paper. */
+.workspace {
+  color-scheme: light;
+  background: var(--color-canvas);
+  color: var(--color-fg);
+  min-height: 100vh;
+}
+
+.workspace :focus-visible {
+  outline-color: var(--color-indigo);
+}
+
+/* Text fields focus with a soft amber ring instead of a box outline. */
+.workspace input:focus-visible,
+.workspace textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--neu-inset-sm), 0 0 0 2px var(--color-sun);
+}
+
+.workspace .bg-transparent:focus-visible {
+  box-shadow: none;
+}
+
+/* Soft UI. Light from the top left: a white highlight and a blue-grey shade. */
+.workspace {
+  --neu-light: rgba(255, 255, 255, 0.92);
+  --neu-dark: rgba(156, 168, 190, 0.5);
+  --neu-raise: 7px 7px 16px var(--neu-dark), -7px -7px 16px var(--neu-light);
+  --neu-raise-sm: 4px 4px 9px var(--neu-dark), -4px -4px 9px var(--neu-light);
+  --neu-inset: inset 4px 4px 9px var(--neu-dark), inset -4px -4px 9px var(--neu-light);
+  --neu-inset-sm: inset 2px 2px 5px var(--neu-dark), inset -2px -2px 5px var(--neu-light);
+  letter-spacing: -0.005em;
+}
+
+.neu {
+  background: var(--color-surface);
+  box-shadow: var(--neu-raise);
+}
+
+.neu-sm {
+  background: var(--color-surface);
+  box-shadow: var(--neu-raise-sm);
+}
+
+.neu-in {
+  background: var(--color-canvas);
+  box-shadow: var(--neu-inset);
+}
+
+.neu-in-sm {
+  background: var(--color-canvas);
+  box-shadow: var(--neu-inset-sm);
+}
+
+/* A soft key: raised at rest, pressed in when active or selected. */
+.neu-key {
+  background: var(--color-surface);
+  box-shadow: var(--neu-raise-sm);
+  transition: box-shadow 0.18s ease, transform 0.18s ease, color 0.18s ease;
+}
+
+.neu-key:hover {
+  transform: translateY(-1px);
+}
+
+.neu-key:active,
+.neu-key[aria-pressed="true"],
+.neu-key[aria-current="page"] {
+  box-shadow: var(--neu-inset-sm);
+  transform: none;
+}
+
+/* The one warm action on a screen. */
+.sun-key {
+  background: linear-gradient(145deg, #ffcd57, #f5a91f);
+  color: #2a2110;
+  box-shadow: 5px 5px 12px rgba(214, 150, 30, 0.35), -5px -5px 12px var(--neu-light);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sun-key:hover {
+  transform: translateY(-1px);
+}
+
+.sun-key:active {
+  box-shadow: inset 3px 3px 8px rgba(176, 116, 8, 0.45), inset -3px -3px 8px rgba(255, 226, 150, 0.7);
+  transform: none;
+}
+
+/* Older screens still use bg-surface cards with a hairline border: lift them too. */
+.workspace .bg-surface {
+  box-shadow: var(--neu-raise-sm);
+}
+
+.workspace .bg-surface.border,
+.workspace .bg-surface.border-hairline {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.workspace .soft-flat {
+  box-shadow: none;
+}
+
+/* Dhi chat motion: messages glide in, typing dots, live caret. */
+@keyframes msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.msg-in {
+  animation: msg-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+.typing-dot {
+  animation: typing-dot 1.1s ease-in-out infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.live-caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: var(--color-sun);
+  animation: caret 0.9s steps(1) infinite;
+}
+
+/* Calendar and milestone joy (calendar.tsx, celebrate.tsx). */
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.86);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.pop-in {
+  animation: pop-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes today-glow {
+  0%,
+  100% {
+    box-shadow: var(--neu-raise-sm), 0 0 0 2px var(--color-sun), 0 0 0 6px rgba(255, 191, 60, 0.18);
+  }
+  50% {
+    box-shadow: var(--neu-raise-sm), 0 0 0 2px var(--color-sun), 0 0 0 11px rgba(255, 191, 60, 0.06);
+  }
+}
+
+.today-glow {
+  animation: today-glow 2.4s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sweep {
+  animation: sweep 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, -20vh, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(var(--spin, 540deg));
+    opacity: 0.9;
+  }
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  animation: confetti-fall var(--fall, 2.6s) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay, 0s) both;
+}
+
+@keyframes star-pop {
+  0% {
+    transform: scale(0) rotate(-30deg);
+  }
+  60% {
+    transform: scale(1.25) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+.star-pop {
+  animation: star-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.float-soft {
+  animation: float-soft 3.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .msg-in,
+  .pop-in,
+  .today-glow,
+  .sweep,
+  .star-pop,
+  .float-soft,
+  .typing-dot,
+  .live-caret::after {
+    animation: none;
+  }
+
   html {
     scroll-behavior: auto;
+  }
+
+  .confetti-piece {
+    display: none;
   }
 
   .rise-in,
@@ -120,7 +414,9 @@ body {
     animation: none;
   }
 
-  .press:active {
+  .press:active,
+  .neu-key:hover,
+  .sun-key:hover {
     transform: none;
   }
 }

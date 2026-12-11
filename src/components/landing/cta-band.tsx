@@ -1,6 +1,6 @@
 /**
  * Closing invitation. The primary action opens the sample plan. Copy is
- * explicit that accounts, uploads, and billing are not live yet.
+ * The sample plan stays on this page. The workspace link opens the app.
  */
 "use client";
 
@@ -15,15 +15,15 @@ export function CtaBand() {
           Start with the chapter you have open.
         </h2>
         <p className="mx-auto mt-4 max-w-lg text-base leading-relaxed text-ink-soft sm:text-lg">
-          Walk the Biology plan, flip a card, and switch Dhi to Hinglish. Uploads and accounts come next.
-          This preview needs no signup.
+          Walk the Biology plan on this page, or open the workspace to upload a PDF and study with Dhi.
+          The local demo needs no signup.
         </p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button className="w-full sm:w-auto" onClick={openSamplePlan}>
             Build Your Study Plan
           </Button>
-          <Button href="#pricing" variant="secondary" className="w-full sm:w-auto">
-            Compare plans
+          <Button href="/app" variant="secondary" className="w-full sm:w-auto">
+            Open the workspace
           </Button>
         </div>
       </div>

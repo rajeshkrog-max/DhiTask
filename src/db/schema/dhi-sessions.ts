@@ -5,7 +5,7 @@
  * than one page without a join. Shape: `{ documentId, page, quote? }[]`,
  * the same object as `CitationDTO`.
  */
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { createdAtColumn } from "./columns";
 import { concepts } from "./concepts";
@@ -18,6 +18,7 @@ export type StoredCitation = {
   documentId: string;
   page: number;
   quote?: string;
+  label?: string;
 };
 
 export const dhiSessions = pgTable(
@@ -49,6 +50,8 @@ export const dhiMessages = pgTable(
     role: messageRoleEnum("role").notNull(),
     body: text("body").notNull(),
     citations: jsonb("citations").$type<StoredCitation[]>().notNull().default([]),
+    /** True when this reply spent one Pro smart answer. */
+    pro: boolean("pro").notNull().default(false),
     createdAt: createdAtColumn(),
   },
   (table) => [index("dhi_messages_session_idx").on(table.sessionId, table.createdAt)],

@@ -8,7 +8,7 @@
  * Drizzle does not create the extension. The first migration must include
  * `CREATE EXTENSION IF NOT EXISTS vector`.
  */
-import { type AnyPgColumn, index, integer, pgTable, text, uuid, vector } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, index, integer, jsonb, pgTable, text, uuid, vector } from "drizzle-orm/pg-core";
 
 import { EMBEDDING_DIMENSIONS, createdAtColumn } from "./columns";
 import { courses } from "./courses";
@@ -29,6 +29,10 @@ export const concepts = pgTable(
     }),
     title: text("title").notNull(),
     summary: text("summary").notNull().default(""),
+    /** Phrases the chat underlines. Empty until extraction finishes. */
+    terms: jsonb("terms").$type<string[]>().notNull().default([]),
+    /** Common wrong beliefs about the topic, from the AI course builder. */
+    misconceptions: jsonb("misconceptions").$type<string[]>().notNull().default([]),
     pageStart: integer("page_start"),
     pageEnd: integer("page_end"),
     sortOrder: integer("sort_order").notNull().default(0),

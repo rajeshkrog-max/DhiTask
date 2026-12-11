@@ -9,6 +9,7 @@ import { date, index, integer, pgTable, real, text, uuid } from "drizzle-orm/pg-
 
 import { createdAtColumn } from "./columns";
 import { concepts } from "./concepts";
+import { materials } from "./materials";
 import { users } from "./users";
 
 export const flashcards = pgTable(
@@ -21,8 +22,11 @@ export const flashcards = pgTable(
     conceptId: uuid("concept_id")
       .notNull()
       .references(() => concepts.id, { onDelete: "cascade" }),
+    materialId: uuid("material_id").references(() => materials.id, { onDelete: "cascade" }),
     front: text("front").notNull(),
     back: text("back").notNull(),
+    /** Shown as the "Tested Concept" chip once the card is flipped. */
+    testedConcept: text("tested_concept").notNull().default(""),
     sourcePage: integer("source_page"),
     ease: real("ease").notNull().default(2.5),
     intervalDays: integer("interval_days").notNull().default(0),
