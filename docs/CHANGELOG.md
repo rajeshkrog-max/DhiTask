@@ -1,0 +1,79 @@
+# Changelog
+
+What changed, when, and why. Newest first. One entry per pull request or
+meaningful commit. Link the decision record when a choice had trade-offs.
+
+Format: **date — title** (commit), then *Why*, *What changed*, *How to verify*.
+
+---
+
+## 2026-12-11 — AI course builder, handwriting OCR and mistake tagging
+
+**Why.** With an AI key the chat was smart, but courses were still built by
+simple rules: too many overlapping topics (8 instead of ~4 for a 2-page note)
+and weak questions ("Which statement matches your notes on…", fragments like
+"It does not happen in the stroma"). Students will also upload scanned and
+handwritten notes, which have no text layer and were rejected.
+
+**What changed.**
+- New `src/server/ai/`: `client.ts` (one JSON client for OpenAI/OpenRouter,
+  retry once), `ocr.ts` (vision transcription of image-only pages),
+  `course-builder.ts` (batched AI course building), `course-schema.ts`
+  (validation + merging, pure).
+- `upload.ts` pipeline: text layer → OCR for image pages → AI builder →
+  rule-based fallback. Response adds `builtWith` and `ocrPages`.
+- Schema: `concepts.misconceptions`, `questions.choice_notes`.
+- Warm-up, level check, quiz and mock exam return `mixUp`; the UI shows
+  "Common mix-up: …" on wrong answers.
+- Upload screen copy mentions handwritten notes; upload route `maxDuration` 300 s.
+- New dependency: `pdf-lib` (copy image pages into small PDFs for OCR).
+
+**How to verify.** `pnpm test` (tests/ai-course-builder.test.ts). By hand: set
+`OPENAI_API_KEY`, upload a typed PDF and a scan of handwritten notes.
+
+**Decisions.** [0002](decisions/0002-ai-course-builder.md), [0003](decisions/0003-ocr-with-pdf-file-input.md).
+**Postgres.** Run `pnpm exec drizzle-kit push` once for the two new columns.
+
+---
+
+## 2026-12-11 — Student app redesign: bright, calm, focused (168cd07)
+
+**Why.** The dark workspace felt like an admin panel: too many equal buttons,
+mixed fonts, emoji icons, a stale "content slides" notice, and a 0% ring next
+to a 50% bar. Students need one obvious next step on every screen.
+
+**What changed.**
+- Light palette tokens in `globals.css` (`canvas`, `surface`, `fg`, `sun`,
+  `indigo`, `mint`, `clay`…), one font (Nunito), stroke icon set in `marks.tsx`.
+- Home: "Today's mission" card with one Start button. Course page: one
+  mastery message, topics weakest-first with one action, extras in a menu.
+- Dhi chat: full-screen, steps (Read → Warm-up → Learn), message motion,
+  typing indicator, live caret, quick replies, auto-growing composer.
+- Study plan as a timeline; restyled level check, flashcards, quiz, exam,
+  league, upload, login, source viewer. Videos and Share left the navigation.
+- Dynamic routes read `params` inside `<Suspense>` (cacheComponents warning).
+- Offline tutor matches 3-letter science terms (ATP, DNA).
+
+**How to verify.** `pnpm dev`, open `/app`, a course, a Dhi session (desktop and phone width).
+
+**Decision.** [0001](decisions/0001-light-student-ui.md).
+
+---
+
+## 2026-12-11 — Review fixes before merge (c7583ad)
+
+**Why.** Code review and a live test of PR #2 found bugs a student would hit.
+
+**What changed.**
+- PDF upload returned 500 for every file (unpdf detached the buffer). Parse a copy.
+- MCQ answers were always option A; generated questions now place answers on a stable spread.
+- `negate()` returned true sentences unchanged but graded them "False"; it now handles more verbs and skips sentences it cannot negate.
+- Nested `[[[[term]]]]` markers in Dhi replies; offline replies now follow the question.
+- Energy could be overspent by parallel requests; `spendEnergy` is atomic.
+- Removed `POST /api/v1/concept-events` (let the browser fake "correct" answers).
+- Upload rejects past exam dates.
+
+**How to verify.** `pnpm test` (tests/questions, socratic, energy-race, pdf-parse).
+
+**Still open (before going live).** `/api/v1/storage/local-get` has no auth
+check; a missing auth env silently signs everyone in as the demo user.

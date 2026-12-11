@@ -7,7 +7,7 @@ DHIRISE is a Next.js App Router app. The tutor is **Dhi**. The workspace runs wi
 ```
 Browser
   src/app/(marketing)          landing page (warm paper)
-  src/app/(workspace)          /login and /app (dark shell)
+  src/app/(workspace)          /login and /app (light student shell, see decisions/0001)
   src/components/              UI only. Calls /api/v1. Never imports db, server, or storage.
         │  fetch /api/v1
         ▼
@@ -15,6 +15,7 @@ src/app/api/v1                 Zod-validated routes. Each handler awaits connect
         │
         ▼
 src/server                     services: PDF, planner, mastery, Dhi, quotas, auth
+        │   └── src/server/ai     OCR + AI course builder (see AI_ARCHITECTURE.md)
         │
         ├── src/db             DhiriseRepository
         │     ├── json-repository.ts      default (data/dhirise.json)
@@ -42,6 +43,12 @@ ESLint blocks `@/db`, `@/server`, and `@/storage` from `src/components` and from
 ## Time
 
 Calendar dates are `YYYY-MM-DD` in Asia/Kolkata. Instants are ISO-8601. Energy, Pro answers, the streak, and the Monday league reset all use Kolkata.
+
+## Where to read next
+
+- [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md): ingestion (OCR, AI course builder), mistake tagging, the learning roadmap.
+- [CHANGELOG.md](CHANGELOG.md): what changed and why.
+- [decisions/](decisions/): one short record per design choice.
 
 ## What stays out of the client
 

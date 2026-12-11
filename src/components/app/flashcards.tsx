@@ -237,13 +237,13 @@ function Guide({ artifact }: { artifact: Artifact }) {
 function Quiz({ artifact, taskId }: { artifact: Artifact; taskId: string | null }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
-  const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string } | null>(null);
+  const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string; mixUp?: string | null } | null>(null);
   const [score, setScore] = useState(0);
   const question = artifact.questions[index];
 
   async function choose(choice: number | "unknown") {
     if (!question || feedback) return;
-    const result = await api<{ correct: boolean; explanation: string }>(`/api/v1/artifacts/${artifact.id}/quiz`, {
+    const result = await api<{ correct: boolean; explanation: string; mixUp?: string | null }>(`/api/v1/artifacts/${artifact.id}/quiz`, {
       method: "POST",
       body: JSON.stringify({ questionId: question.id, choice }),
     });
@@ -302,6 +302,12 @@ function Quiz({ artifact, taskId }: { artifact: Artifact; taskId: string | null 
         <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
           <p className={`text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>{feedback.correct ? "Correct!" : "Not quite. Here's the idea:"}</p>
           <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">{feedback.explanation}</p>
+          {feedback.mixUp ? (
+            <p className="mt-3 rounded-2xl bg-surface px-4 py-3 text-sm leading-relaxed text-fg-2">
+              <span className="font-black text-clay-ink">Common mix-up: </span>
+              {feedback.mixUp}
+            </p>
+          ) : null}
           <button
             type="button"
             className="press mt-4 h-12 rounded-2xl bg-fg px-6 text-sm font-black text-white"

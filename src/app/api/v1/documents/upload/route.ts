@@ -1,7 +1,8 @@
 /**
  * POST /api/v1/documents/upload
  * Multipart: file, examTrack, examDate, optional title.
- * Stores the PDF, extracts pages, and creates a course. Does not spend energy.
+ * Stores the PDF, extracts pages (OCR for scanned/handwritten pages when an
+ * AI key is set), and builds the course. Does not spend energy.
  */
 import { connection } from "next/server";
 
@@ -10,6 +11,8 @@ import { jsonError, respond } from "@/server/http";
 import { uploadPdf } from "@/server/services/upload";
 import { examTrackSchema, daySchema } from "@/server/validators";
 
+/** OCR and the AI course builder can take a minute or two on long or handwritten PDFs. */
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   await connection();

@@ -19,6 +19,7 @@ import { kolkataDate, kolkataDayBounds } from "@/lib/dates";
 import { canSpend, ENERGY_LIMITS, MATERIAL_ENERGY_COST, quotaRemaining } from "@/server/quota/energy";
 import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
+import { mixUpFor } from "@/server/services/feedback";
 
 export async function createMaterial(input: {
   userId: string;
@@ -182,7 +183,7 @@ export async function gradeQuizQuestion(input: {
   materialId: string;
   questionId: string;
   choice: number | "unknown";
-}): Promise<ServiceResult<{ correct: boolean; explanation: string; page: number | null; grade: GradeResult }>> {
+}): Promise<ServiceResult<{ correct: boolean; explanation: string; mixUp: string | null; page: number | null; grade: GradeResult }>> {
   const repo = await getRepository();
   const material = await repo.getMaterial(input.materialId);
   if (!material || material.userId !== input.userId) return fail("not_found", "That quiz was not found.", 404);
@@ -202,7 +203,7 @@ export async function gradeQuizQuestion(input: {
   });
   return {
     ok: true,
-    data: { correct: outcome === "correct", explanation: question.explanation, page: question.sourcePage, grade },
+    data: { correct: outcome === "correct", explanation: question.explanation, mixUp: mixUpFor(question, input.choice), page: question.sourcePage, grade },
   };
 }
 

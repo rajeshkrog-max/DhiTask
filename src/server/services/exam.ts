@@ -10,6 +10,7 @@ import "server-only";
 import { getRepository } from "@/db";
 import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
+import { mixUpFor } from "@/server/services/feedback";
 
 export async function listExamQuestions(userId: string, courseId: string): Promise<
   ServiceResult<{ questions: { id: string; prompt: string; choices: string[]; conceptTitle: string }[] }>
@@ -52,7 +53,7 @@ export async function answerExam(input: {
   questionId: string;
   choice: number | "unknown";
   attemptId: string;
-}): Promise<ServiceResult<{ correct: boolean; explanation: string; page: number | null; documentId: string | null; documentTitle: string | null; grade: GradeResult }>> {
+}): Promise<ServiceResult<{ correct: boolean; explanation: string; mixUp: string | null; page: number | null; documentId: string | null; documentTitle: string | null; grade: GradeResult }>> {
   const repo = await getRepository();
   const course = await repo.getCourse(input.courseId);
   if (!course || course.userId !== input.userId) return fail("not_found", "That course is not on your account.", 404);
@@ -76,6 +77,7 @@ export async function answerExam(input: {
     data: {
       correct: outcome === "correct",
       explanation: question.explanation,
+      mixUp: mixUpFor(question, input.choice),
       page: question.sourcePage,
       documentId: document?.id ?? null,
       documentTitle: document?.title ?? null,

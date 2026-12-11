@@ -263,7 +263,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
   const openSource = useSource();
   const [questions, setQuestions] = useState<ExamQuestion[]>([]);
   const [index, setIndex] = useState(0);
-  const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string; page: number | null; documentId: string | null; documentTitle: string | null } | null>(null);
+  const [feedback, setFeedback] = useState<{ correct: boolean; explanation: string; mixUp?: string | null; page: number | null; documentId: string | null; documentTitle: string | null } | null>(null);
   const [score, setScore] = useState(0);
   const [attemptId] = useState(() => crypto.randomUUID());
 
@@ -275,7 +275,7 @@ export function ExamRunner({ courseId }: { courseId: string }) {
 
   async function choose(choice: number | "unknown") {
     if (!question || feedback) return;
-    const result = await api<{ correct: boolean; explanation: string; page: number | null; documentId: string | null; documentTitle: string | null }>(`/api/v1/courses/${courseId}/exam/answer`, {
+    const result = await api<{ correct: boolean; explanation: string; mixUp?: string | null; page: number | null; documentId: string | null; documentTitle: string | null }>(`/api/v1/courses/${courseId}/exam/answer`, {
       method: "POST",
       body: JSON.stringify({ questionId: question.id, choice, attemptId }),
     });
@@ -333,6 +333,12 @@ export function ExamRunner({ courseId }: { courseId: string }) {
         <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
           <p className={`text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>{feedback.correct ? "Correct!" : "Not quite. Here's the idea:"}</p>
           <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">{feedback.explanation}</p>
+          {feedback.mixUp ? (
+            <p className="mt-3 rounded-2xl bg-surface px-4 py-3 text-sm leading-relaxed text-fg-2">
+              <span className="font-black text-clay-ink">Common mix-up: </span>
+              {feedback.mixUp}
+            </p>
+          ) : null}
           {feedback.documentId && feedback.page ? (
             <button type="button" className="mt-3 rounded-full bg-surface px-3.5 py-2 text-[13px] font-black" onClick={() => openSource({ documentId: feedback.documentId!, page: feedback.page! })}>
               {feedback.documentTitle} · p. {feedback.page}
@@ -447,8 +453,8 @@ export function UploadScreen() {
     body.set("examTrack", track);
     body.set("examDate", examDate);
     try {
-      const created = await api<{ courseId: string }>("/api/v1/documents/upload", { method: "POST", body });
-      announce("PDF added to a new course");
+      const created = await api<{ courseId: string; conceptCount: number; ocrPages: number }>("/api/v1/documents/upload", { method: "POST", body });
+      announce(created.ocrPages > 0 ? `Read ${created.ocrPages} handwritten or scanned pages · ${created.conceptCount} topics` : `Course ready · ${created.conceptCount} topics`);
       router.push(`/app/courses/${created.courseId}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Upload failed");
@@ -459,14 +465,14 @@ export function UploadScreen() {
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-10 pt-2 sm:px-8">
       <h1 className="text-[30px] font-black tracking-tight">New course from a PDF</h1>
-      <p className="mt-1.5 text-[15px] text-fg-2">Dhi reads every page, finds the topics and writes practice questions. Uploading is free.</p>
+      <p className="mt-1.5 text-[15px] text-fg-2">Dhi reads every page, even handwriting, finds the topics and writes exam-style questions. Uploading is free.</p>
       <form className="mt-6 space-y-5" onSubmit={(event) => void submit(event)}>
         <label className={`flex min-h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-[28px] border-2 border-dashed px-6 text-center transition-colors ${file ? "border-mint bg-mint-soft" : "border-hairline-strong bg-surface hover:border-indigo hover:bg-indigo-soft"}`}>
           <span className={`grid size-14 place-items-center rounded-2xl ${file ? "bg-mint text-white" : "bg-indigo-soft text-indigo"}`}>
             <Icon name={file ? "tick" : "upload"} className="size-6" />
           </span>
           <span className="text-[17px] font-black">{file ? file.name : "Choose a PDF"}</span>
-          <span className="text-sm font-bold text-fg-3">{file ? "Tap to change" : "NCERT chapter, notes or coaching material · text PDFs"}</span>
+          <span className="text-sm font-bold text-fg-3">{file ? "Tap to change" : "Typed or handwritten notes, NCERT chapters, coaching modules · up to 12 MB"}</span>
           <input className="sr-only" type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
         </label>
         <fieldset>
@@ -484,7 +490,7 @@ export function UploadScreen() {
         </label>
         {error ? <p className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-bold text-danger">{error}</p> : null}
         <button type="submit" disabled={busy || !file} className="press h-14 w-full rounded-2xl bg-sun text-base font-black text-fg shadow-[0_4px_0_var(--color-sun-deep)] disabled:opacity-50">
-          {busy ? "Dhi is reading your PDF…" : "Create my course"}
+          {busy ? "Dhi is reading your PDF… big or handwritten files take up to 2 minutes" : "Create my course"}
         </button>
       </form>
     </div>

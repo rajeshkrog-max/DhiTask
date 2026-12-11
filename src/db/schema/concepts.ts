@@ -31,6 +31,8 @@ export const concepts = pgTable(
     summary: text("summary").notNull().default(""),
     /** Phrases the chat underlines. Empty until extraction finishes. */
     terms: jsonb("terms").$type<string[]>().notNull().default([]),
+    /** Common wrong beliefs about the topic, from the AI course builder. */
+    misconceptions: jsonb("misconceptions").$type<string[]>().notNull().default([]),
     pageStart: integer("page_start"),
     pageEnd: integer("page_end"),
     sortOrder: integer("sort_order").notNull().default(0),

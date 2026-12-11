@@ -77,6 +77,8 @@ export type ConceptRecord = {
   pageEnd: number | null;
   sortOrder: number;
   createdAt: string;
+  /** Common wrong beliefs about this topic (AI course builder). Absent on older rows. */
+  misconceptions?: string[];
 };
 
 export type QuestionRecord = {
@@ -91,6 +93,8 @@ export type QuestionRecord = {
   explanation: string;
   sourcePage: number | null;
   sortOrder: number;
+  /** Per choice: the misunderstanding a wrong pick reveals; null for the right choice. Absent on older rows. */
+  choiceNotes?: (string | null)[] | null;
 };
 
 export type MasteryRecord = {

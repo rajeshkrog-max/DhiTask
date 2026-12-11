@@ -25,6 +25,8 @@ export const questions = pgTable(
     choices: jsonb("choices").$type<string[]>().notNull(),
     answerIndex: integer("answer_index").notNull(),
     explanation: text("explanation").notNull().default(""),
+    /** Per choice: why a wrong pick is tempting (null for the right choice). Feeds mistake tagging. */
+    choiceNotes: jsonb("choice_notes").$type<(string | null)[]>(),
     sourcePage: integer("source_page"),
     sortOrder: integer("sort_order").notNull().default(0),
   },

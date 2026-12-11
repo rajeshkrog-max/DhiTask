@@ -19,6 +19,7 @@ import { solidPercent, decayScore } from "@/server/mastery/math";
 import { nextTopicId, shouldStopPlacement } from "@/server/placement/adaptive";
 import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
+import { mixUpFor } from "@/server/services/feedback";
 
 const DAY_MS = 86_400_000;
 
@@ -41,6 +42,7 @@ export type PlacementView = {
     correct: boolean;
     outcome: Outcome;
     explanation: string;
+    mixUp: string | null;
     page: number | null;
     documentId: string | null;
     documentTitle: string | null;
@@ -118,6 +120,7 @@ export async function answerPlacement(input: {
     correct: outcome === "correct",
     outcome,
     explanation: question.explanation,
+    mixUp: mixUpFor(question, input.choice),
     page: question.sourcePage,
     documentId: concept?.documentId ?? null,
     documentTitle: concept ? bank.documents.get(concept.documentId) ?? null : null,

@@ -529,11 +529,12 @@ function conceptRecord(row: typeof concepts.$inferSelect): ConceptRecord {
     pageEnd: row.pageEnd,
     sortOrder: row.sortOrder,
     createdAt: iso(row.createdAt) ?? "",
+    misconceptions: row.misconceptions ?? [],
   };
 }
 
 function conceptValues(concept: ConceptRecord) {
-  return { ...concept, createdAt: at(concept.createdAt) };
+  return { ...concept, misconceptions: concept.misconceptions ?? [], createdAt: at(concept.createdAt) };
 }
 
 function questionRecord(row: typeof questions.$inferSelect): QuestionRecord {
@@ -541,7 +542,7 @@ function questionRecord(row: typeof questions.$inferSelect): QuestionRecord {
 }
 
 function questionValues(question: QuestionRecord) {
-  return question;
+  return { ...question, choiceNotes: question.choiceNotes ?? null };
 }
 
 function masteryRecord(row: typeof mastery.$inferSelect): MasteryRecord {

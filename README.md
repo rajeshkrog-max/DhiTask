@@ -59,6 +59,9 @@ src/server/               env reader and the API stub
 src/types/api.ts          request and response contract
 src/lib/landing-content.ts  marketing copy
 docs/ARCHITECTURE.md      how the pieces fit
+docs/AI_ARCHITECTURE.md   OCR, AI course builder, mistake tagging, roadmap
+docs/CHANGELOG.md         what changed and why
+docs/decisions/           one record per design decision
 ```
 
 UI under `src/components` cannot import `@/db` or `@/server`. ESLint rejects it.

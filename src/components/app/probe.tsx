@@ -28,6 +28,7 @@ type Question = {
 type Feedback = {
   correct: boolean;
   explanation: string;
+  mixUp?: string | null;
   page: number | null;
   documentId: string | null;
   documentTitle: string | null;
@@ -174,6 +175,12 @@ export function PlacementCheck({ courseId }: { courseId: string }) {
         <div className={`msg-in mt-6 rounded-3xl p-5 ${feedback.correct ? "bg-mint-soft" : "bg-clay-soft"}`}>
           <p className={`text-lg font-black ${feedback.correct ? "text-mint-ink" : "text-clay-ink"}`}>{feedback.correct ? "Correct!" : "Not quite. Here's the idea:"}</p>
           <p className="mt-1.5 text-[15px] leading-relaxed text-fg-2">{feedback.explanation}</p>
+          {feedback.mixUp ? (
+            <p className="mt-3 rounded-2xl bg-surface px-4 py-3 text-sm leading-relaxed text-fg-2">
+              <span className="font-black text-clay-ink">Common mix-up: </span>
+              {feedback.mixUp}
+            </p>
+          ) : null}
           {feedback.documentId && feedback.page ? (
             <button
               type="button"

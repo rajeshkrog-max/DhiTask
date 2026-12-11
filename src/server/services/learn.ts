@@ -21,6 +21,7 @@ import { PRO_ANSWER_LIMITS, quotaRemaining } from "@/server/quota/energy";
 import { fail, type ServiceResult } from "@/server/http";
 import { gradeAnswer, type GradeResult } from "@/server/services/grading";
 import { createMaterial } from "@/server/services/materials";
+import { mixUpFor } from "@/server/services/feedback";
 
 export async function openTask(userId: string, taskId: string): Promise<ServiceResult<{ href: string }>> {
   const repo = await getRepository();
@@ -213,6 +214,7 @@ export async function answerWarmup(input: {
       correct: outcome === "correct",
       outcome,
       explanation: question.explanation,
+      mixUp: mixUpFor(question, input.choice),
       page: question.sourcePage,
       documentId: document?.id ?? null,
       documentTitle: document?.title ?? null,
@@ -304,6 +306,8 @@ export type WarmupResult = {
   correct: boolean;
   outcome: "correct" | "incorrect" | "unknown";
   explanation: string;
+  /** The misunderstanding a wrong choice reveals, when the question has one. */
+  mixUp: string | null;
   page: number | null;
   documentId: string | null;
   documentTitle: string | null;
